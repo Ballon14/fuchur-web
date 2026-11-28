@@ -37,6 +37,18 @@ export async function createClient() {
   });
 }
 
+export function createPublicClient() {
+  const { url, key } = getSupabaseServerEnv();
+  if (!url || !key) {
+    return null;
+  }
+
+  return createServerClient<Database>(url, key, {
+    cookies: { getAll: () => [], setAll: () => {} },
+    auth: { persistSession: false },
+  });
+}
+
 export function createAdminClient() {
   const { url, serviceRoleKey } = getSupabaseServerEnv();
   if (!url || !serviceRoleKey) {

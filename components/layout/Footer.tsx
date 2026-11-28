@@ -4,27 +4,27 @@ import { Zap, Mail } from "lucide-react";
 const FOOTER_LINKS = {
   Products: [
     { label: "VPS Hosting", href: "/pricing" },
-    { label: "Cloud Storage", href: "#" },
-    { label: "Dedicated Servers", href: "#" },
-    { label: "CDN", href: "#" },
+    { label: "Features", href: "/features" },
+    { label: "Global Network", href: "/features" },
+    { label: "Enterprise", href: "/contact" },
   ],
   Company: [
     { label: "About Us", href: "/about" },
-    { label: "Blog", href: "#" },
-    { label: "Careers", href: "#" },
-    { label: "Contact", href: "#" },
+    { label: "Pricing", href: "/pricing" },
+    { label: "Contact", href: "/contact" },
+    { label: "Console", href: "/dashboard" },
   ],
   Support: [
-    { label: "Documentation", href: "#" },
-    { label: "API Reference", href: "#" },
-    { label: "Status Page", href: "#" },
-    { label: "Help Center", href: "#" },
+    { label: "Support Tickets", href: "/dashboard/support" },
+    { label: "Billing", href: "/dashboard/billing" },
+    { label: "Servers", href: "/dashboard/servers" },
+    { label: "Contact Sales", href: "/contact" },
   ],
-  Legal: [
-    { label: "Privacy Policy", href: "#" },
-    { label: "Terms of Service", href: "#" },
-    { label: "SLA", href: "#" },
-    { label: "GDPR", href: "#" },
+  Account: [
+    { label: "Sign In", href: "/login" },
+    { label: "Create Account", href: "/register" },
+    { label: "Dashboard", href: "/dashboard" },
+    { label: "Settings", href: "/dashboard/settings" },
   ],
 };
 

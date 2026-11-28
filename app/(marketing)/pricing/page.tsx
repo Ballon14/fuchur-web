@@ -1,18 +1,26 @@
 import { PricingCards } from "@/components/marketing/PricingCards";
+import { ComparisonTable, FaqAccordion } from "@/components/marketing/PricingExtras";
+import { CTABanner } from "@/components/marketing/CTABanner";
+import { getPlans } from "@/lib/plans";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Pricing — VPS Hosting Plans",
-  description: "Choose from 5 VPS hosting plans starting at $6.99/month. NVMe SSD, DDoS protection, 99.99% uptime SLA.",
+  description:
+    "Choose from 5 VPS hosting plans starting at $6.99/month. NVMe SSD, DDoS protection, 99.99% uptime SLA.",
 };
 
-// In production: revalidate from Supabase every 60s
 export const revalidate = 60;
 
-export default function PricingPage() {
+export default async function PricingPage() {
+  const plans = await getPlans();
+
   return (
     <div className="min-h-screen pt-10">
-      <PricingCards />
+      <PricingCards plans={plans} />
+      <ComparisonTable />
+      <FaqAccordion />
+      <CTABanner />
     </div>
   );
 }
