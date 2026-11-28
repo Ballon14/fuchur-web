@@ -1,0 +1,91 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { createClient } from "@/lib/supabase/server";
+
+const CreateTicketSchema = z.object({
+  title: z.string().min(4).max(150),
+  category: z.enum(["technical", "billing", "sales", "general"]),
+  priority: z.enum(["low", "medium", "high", "critical"]),
+  message: z.string().min(10).max(2000),
+  serverId: z.string().uuid().optional().nullable(),
+});
+
+export async function GET() {
+  const supabase = await createClient();
+  if (!supabase) {
+    return NextResponse.json({ error: "Supabase not configured" }, { status: 500 });
+  }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { data: tickets, error } = await supabase
+    .from("tickets")
+    .select("*")
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  return NextResponse.json({ tickets: tickets ?? [] });
+}
+
+export async function POST(req: Request) {
+  const body = await req.json();
+  const parsed = CreateTicketSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message ?? "Invalid ticket payload" },
+      { status: 400 }
+    );
+  }
+
+  const supabase = await createClient();
+  if (!supabase) {
+    return NextResponse.json({ error: "Supabase not configured" }, { status: 500 });
+  }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { title, category, priority, message, serverId } = parsed.data;
+
+  const { data: ticket, error: ticketErr } = await supabase
+    .from("tickets")
+    .insert({
+      user_id: user.id,
+      server_id: serverId ?? null,
+      title,
+      category,
+      priority,
+      status: "open",
+    })
+    .select("*")
+    .single();
+
+  if (ticketErr || !ticket) {
+    return NextResponse.json(
+      { error: ticketErr?.message ?? "Failed to create ticket" },
+      { status: 500 }
+    );
+  }
+
+  await supabase.from("ticket_messages").insert({
+    ticket_id: ticket.id,
+    sender_id: user.id,
+    is_staff: false,
+    content: message,
+  });
+
+  return NextResponse.json({ ticket });
+}
