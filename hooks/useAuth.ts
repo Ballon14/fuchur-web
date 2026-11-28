@@ -1,19 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { createClient, getSupabaseEnv } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
 
 export function useAuth() {
+  const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => getSupabaseEnv().isConfigured);
 
   useEffect(() => {
     const { isConfigured } = getSupabaseEnv();
-    if (!isConfigured) {
-      setLoading(false);
-      return;
-    }
+    if (!isConfigured) return;
 
     const supabase = createClient();
     supabase.auth.getUser().then(({ data }) => {
@@ -36,7 +35,8 @@ export function useAuth() {
     if (!isConfigured) return;
     const supabase = createClient();
     await supabase.auth.signOut();
-    window.location.href = "/login";
+    router.push("/login");
+    router.refresh();
   };
 
   return { user, loading, signOut };

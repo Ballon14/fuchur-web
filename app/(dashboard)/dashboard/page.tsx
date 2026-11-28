@@ -15,14 +15,11 @@ export default function DashboardPage() {
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [invoices, setInvoices] = useState<InvoiceRow[]>([]);
   const [tickets, setTickets] = useState<TicketRow[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => getSupabaseEnv().isConfigured);
 
   useEffect(() => {
     const { isConfigured } = getSupabaseEnv();
-    if (!isConfigured) {
-      setLoading(false);
-      return;
-    }
+    if (!isConfigured) return;
 
     const supabase = createClient();
     Promise.all([

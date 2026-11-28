@@ -3,7 +3,7 @@
 import { motion, type Variants } from "framer-motion";
 import {
   Zap, Shield, Globe, RefreshCw, BarChart3, HardDrive,
-  Clock, Cpu, Database, Lock, Headphones, Server,
+  Clock, Cpu, Headphones,
 } from "lucide-react";
 
 const FEATURES = [

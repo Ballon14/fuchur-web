@@ -11,14 +11,11 @@ import { formatDate, formatPrice } from "@/lib/utils";
 export default function BillingPage() {
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [invoices, setInvoices] = useState<InvoiceRow[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => getSupabaseEnv().isConfigured);
 
   useEffect(() => {
     const { isConfigured } = getSupabaseEnv();
-    if (!isConfigured) {
-      setLoading(false);
-      return;
-    }
+    if (!isConfigured) return;
 
     const supabase = createClient();
     Promise.all([

@@ -6,14 +6,13 @@ import type { ServerMetricRow } from "@/types/database.types";
 
 export function useServerMetrics(serverId: string, isRunning = true) {
   const [metrics, setMetrics] = useState<ServerMetricRow[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(
+    () => Boolean(serverId && getSupabaseEnv().isConfigured)
+  );
 
   useEffect(() => {
     const { isConfigured } = getSupabaseEnv();
-    if (!isConfigured || !serverId) {
-      setLoading(false);
-      return;
-    }
+    if (!isConfigured || !serverId) return;
 
     const supabase = createClient();
     let mounted = true;
