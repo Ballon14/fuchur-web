@@ -1,42 +1,195 @@
 "use client";
 
-import { useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
-import { Check, ArrowRight, Server, Globe, Cpu, HardDrive } from "lucide-react";
-import Link from "next/link";
+import {
+  Check,
+  ArrowRight,
+  Server,
+  Globe,
+  Cpu,
+  HardDrive,
+  Shield,
+  AlertCircle,
+} from "lucide-react";
 
-const PLAN_DATA: Record<string, {
-  name: string; price_monthly: number; price_yearly: number;
-  vcpu: number; ram_gb: number; storage_gb: number; os_options: string[]; locations: string[];
-}> = {
-  "vps-starter": { name: "Starter", price_monthly: 6.99, price_yearly: 69.99, vcpu: 1, ram_gb: 2, storage_gb: 40, os_options: ["Ubuntu 22.04 LTS", "Debian 12", "AlmaLinux 9"], locations: ["Singapore", "Germany (Frankfurt)", "US East (New York)"] },
-  "vps-essential": { name: "Essential", price_monthly: 12.99, price_yearly: 129.99, vcpu: 2, ram_gb: 4, storage_gb: 80, os_options: ["Ubuntu 22.04 LTS", "Debian 12", "AlmaLinux 9", "Windows Server 2022"], locations: ["Singapore", "Germany (Frankfurt)", "US East (New York)", "US West (Los Angeles)", "United Kingdom (London)"] },
-  "vps-pro": { name: "Pro", price_monthly: 24.99, price_yearly: 249.99, vcpu: 4, ram_gb: 8, storage_gb: 160, os_options: ["Ubuntu 22.04 LTS", "Debian 12", "AlmaLinux 9", "Windows Server 2022"], locations: ["Singapore", "Germany (Frankfurt)", "US East (New York)", "US West (Los Angeles)", "United Kingdom (London)", "Tokyo (Japan)"] },
-  "vps-business": { name: "Business", price_monthly: 49.99, price_yearly: 499.99, vcpu: 8, ram_gb: 16, storage_gb: 320, os_options: ["Ubuntu 22.04 LTS", "Debian 12", "AlmaLinux 9", "Windows Server 2022"], locations: ["Singapore", "Germany (Frankfurt)", "US East (New York)", "US West (Los Angeles)", "United Kingdom (London)", "Tokyo (Japan)", "Sydney (Australia)"] },
-  "vps-elite": { name: "Elite", price_monthly: 99.99, price_yearly: 999.99, vcpu: 16, ram_gb: 32, storage_gb: 640, os_options: ["Ubuntu 22.04 LTS", "Debian 12", "AlmaLinux 9", "Windows Server 2022"], locations: ["All 170+ Locations"] },
+const PLAN_DATA: Record<
+  string,
+  {
+    name: string;
+    price_monthly: number;
+    price_yearly: number;
+    vcpu: number;
+    ram_gb: number;
+    storage_gb: number;
+    os_options: string[];
+    locations: { name: string; ping: string }[];
+  }
+> = {
+  "vps-starter": {
+    name: "Starter",
+    price_monthly: 6.99,
+    price_yearly: 69.99,
+    vcpu: 1,
+    ram_gb: 2,
+    storage_gb: 40,
+    os_options: ["Ubuntu 24.04 LTS", "Ubuntu 22.04 LTS", "Debian 12", "AlmaLinux 9"],
+    locations: [
+      { name: "Singapore", ping: "12ms" },
+      { name: "Germany (Frankfurt)", ping: "36ms" },
+      { name: "US East (New York)", ping: "48ms" },
+    ],
+  },
+  "vps-essential": {
+    name: "Essential",
+    price_monthly: 12.99,
+    price_yearly: 129.99,
+    vcpu: 2,
+    ram_gb: 4,
+    storage_gb: 80,
+    os_options: [
+      "Ubuntu 24.04 LTS",
+      "Ubuntu 22.04 LTS",
+      "Debian 12",
+      "AlmaLinux 9",
+      "Windows Server 2022",
+    ],
+    locations: [
+      { name: "Singapore", ping: "12ms" },
+      { name: "Germany (Frankfurt)", ping: "36ms" },
+      { name: "US East (New York)", ping: "48ms" },
+      { name: "US West (Los Angeles)", ping: "56ms" },
+      { name: "United Kingdom (London)", ping: "39ms" },
+    ],
+  },
+  "vps-pro": {
+    name: "Pro",
+    price_monthly: 24.99,
+    price_yearly: 249.99,
+    vcpu: 4,
+    ram_gb: 8,
+    storage_gb: 160,
+    os_options: [
+      "Ubuntu 24.04 LTS",
+      "Ubuntu 22.04 LTS",
+      "Debian 12",
+      "AlmaLinux 9",
+      "Windows Server 2022",
+    ],
+    locations: [
+      { name: "Singapore", ping: "12ms" },
+      { name: "Germany (Frankfurt)", ping: "36ms" },
+      { name: "US East (New York)", ping: "48ms" },
+      { name: "US West (Los Angeles)", ping: "56ms" },
+      { name: "United Kingdom (London)", ping: "39ms" },
+      { name: "Tokyo (Japan)", ping: "28ms" },
+    ],
+  },
+  "vps-business": {
+    name: "Business",
+    price_monthly: 49.99,
+    price_yearly: 499.99,
+    vcpu: 8,
+    ram_gb: 16,
+    storage_gb: 320,
+    os_options: [
+      "Ubuntu 24.04 LTS",
+      "Ubuntu 22.04 LTS",
+      "Debian 12",
+      "AlmaLinux 9",
+      "Windows Server 2022",
+    ],
+    locations: [
+      { name: "Singapore", ping: "12ms" },
+      { name: "Germany (Frankfurt)", ping: "36ms" },
+      { name: "US East (New York)", ping: "48ms" },
+      { name: "US West (Los Angeles)", ping: "56ms" },
+      { name: "United Kingdom (London)", ping: "39ms" },
+      { name: "Tokyo (Japan)", ping: "28ms" },
+      { name: "Sydney (Australia)", ping: "44ms" },
+    ],
+  },
+  "vps-elite": {
+    name: "Elite",
+    price_monthly: 99.99,
+    price_yearly: 999.99,
+    vcpu: 16,
+    ram_gb: 32,
+    storage_gb: 640,
+    os_options: [
+      "Ubuntu 24.04 LTS",
+      "Ubuntu 22.04 LTS",
+      "Debian 12",
+      "AlmaLinux 9",
+      "Windows Server 2022",
+    ],
+    locations: [
+      { name: "Singapore", ping: "12ms" },
+      { name: "Germany (Frankfurt)", ping: "36ms" },
+      { name: "Tokyo (Japan)", ping: "28ms" },
+      { name: "US East (New York)", ping: "48ms" },
+    ],
+  },
 };
 
-export default function CheckoutPage() {
+function CheckoutContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const planSlug = searchParams.get("plan") ?? "vps-pro";
-  const billingParam = searchParams.get("billing") as "monthly" | "yearly" ?? "monthly";
+  const billingParam = (searchParams.get("billing") as "monthly" | "yearly") ?? "monthly";
 
   const plan = PLAN_DATA[planSlug] ?? PLAN_DATA["vps-pro"];
 
-  const [billing, setBilling] = useState<"monthly" | "yearly">(billingParam);
+  const [billing, setBilling] = useState<"monthly" | "yearly">(
+    billingParam === "yearly" ? "yearly" : "monthly"
+  );
   const [os, setOs] = useState(plan.os_options[0]);
-  const [location, setLocation] = useState(plan.locations[0]);
-  const [hostname, setHostname] = useState(`server-${Math.random().toString(36).slice(2, 7)}`);
+  const [location, setLocation] = useState(plan.locations[0].name);
+  const [hostname, setHostname] = useState(`fuchur-${plan.name.toLowerCase()}-01`);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const price = billing === "yearly" ? plan.price_yearly / 12 : plan.price_monthly;
   const total = billing === "yearly" ? plan.price_yearly : plan.price_monthly;
 
   const handleCheckout = async () => {
+    setError(null);
     setLoading(true);
-    // TODO: call /api/stripe/checkout
-    setTimeout(() => setLoading(false), 1500);
+    try {
+      const res = await fetch("/api/stripe/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          planSlug,
+          billingCycle: billing,
+          os,
+          location,
+          hostname: hostname.trim(),
+        }),
+      });
+
+      const data = await res.json();
+
+      if (res.status === 401) {
+        const currentUrl = `/checkout?plan=${planSlug}&billing=${billing}`;
+        router.push(`/login?redirectTo=${encodeURIComponent(currentUrl)}`);
+        return;
+      }
+
+      if (!res.ok) {
+        setError(data.error ?? "Checkout failed");
+        return;
+      }
+
+      if (data.url) {
+        window.location.href = data.url;
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Network error during checkout");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -47,12 +200,18 @@ export default function CheckoutPage() {
           animate={{ opacity: 1, y: 0 }}
           className="mb-8"
         >
-          <h1 className="text-3xl font-bold text-white mb-2">Complete your order</h1>
-          <p className="text-zinc-500">Configure and deploy your VPS server</p>
+          <h1 className="text-3xl font-bold text-white mb-2">Configure & Deploy VPS</h1>
+          <p className="text-zinc-500">Customize your instance before provisioning</p>
         </motion.div>
 
+        {error && (
+          <div className="mb-6 p-4 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-sm flex items-center gap-3">
+            <AlertCircle size={18} className="shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
-          {/* Config form — left */}
           <motion.div
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
@@ -66,6 +225,7 @@ export default function CheckoutPage() {
                 {(["monthly", "yearly"] as const).map((b) => (
                   <button
                     key={b}
+                    type="button"
                     onClick={() => setBilling(b)}
                     className={`relative p-4 rounded-xl border text-left transition-all cursor-pointer ${
                       billing === b
@@ -97,12 +257,13 @@ export default function CheckoutPage() {
                 <Server size={16} className="text-indigo-400" />
                 Operating System
               </h3>
-              <div className="grid grid-cols-1 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {plan.os_options.map((option) => (
                   <button
                     key={option}
+                    type="button"
                     onClick={() => setOs(option)}
-                    className={`flex items-center gap-3 p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                    className={`flex items-center gap-3 p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
                       os === option
                         ? "border-indigo-500/40 bg-indigo-500/10 text-white"
                         : "border-white/[0.06] glass hover:border-white/20 text-zinc-400"
@@ -121,25 +282,34 @@ export default function CheckoutPage() {
                 <Globe size={16} className="text-cyan-400" />
                 Datacenter Location
               </h3>
-              <select
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                className="w-full bg-white/[0.03] border border-white/[0.08] focus:border-indigo-500/50 rounded-xl px-4 py-3 text-sm text-white outline-none transition-colors appearance-none cursor-pointer"
-              >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {plan.locations.map((loc) => (
-                  <option key={loc} value={loc} className="bg-zinc-900">
-                    {loc}
-                  </option>
+                  <button
+                    key={loc.name}
+                    type="button"
+                    onClick={() => setLocation(loc.name)}
+                    className={`flex items-center justify-between p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+                      location === loc.name
+                        ? "border-cyan-500/40 bg-cyan-500/10 text-white"
+                        : "border-white/[0.06] glass hover:border-white/20 text-zinc-400"
+                    }`}
+                  >
+                    <span className="text-sm">{loc.name}</span>
+                    <span className="text-xs font-mono text-cyan-400">{loc.ping}</span>
+                  </button>
                 ))}
-              </select>
+              </div>
             </div>
 
             {/* Hostname */}
             <div className="glass rounded-2xl border border-white/[0.08] p-5">
-              <h3 className="text-white font-semibold mb-4 flex items-center gap-2">
+              <h3 className="text-white font-semibold mb-2 flex items-center gap-2">
                 <Server size={16} className="text-violet-400" />
                 Server Hostname
               </h3>
+              <p className="text-xs text-zinc-500 mb-3">
+                Letters, numbers, and hyphens only (e.g. prod-api-sg-01)
+              </p>
               <input
                 type="text"
                 value={hostname}
@@ -150,7 +320,7 @@ export default function CheckoutPage() {
             </div>
           </motion.div>
 
-          {/* Order summary — right */}
+          {/* Order summary */}
           <motion.div
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
@@ -160,10 +330,9 @@ export default function CheckoutPage() {
             <div className="glass rounded-2xl border border-indigo-500/20 p-5 sticky top-24">
               <h3 className="text-white font-semibold mb-5">Order Summary</h3>
 
-              {/* Plan */}
               <div className="p-4 rounded-xl bg-gradient-to-br from-indigo-900/30 to-violet-900/20 border border-indigo-500/20 mb-5">
                 <div className="flex items-center justify-between mb-3">
-                  <span className="text-white font-bold text-lg">{plan.name}</span>
+                  <span className="text-white font-bold text-lg">{plan.name} VPS</span>
                   <span className="text-xs text-indigo-400 uppercase font-semibold tracking-wider">
                     {billing}
                   </span>
@@ -173,9 +342,9 @@ export default function CheckoutPage() {
                     { icon: Cpu, label: `${plan.vcpu} vCPU` },
                     { icon: Server, label: `${plan.ram_gb} GB RAM` },
                     { icon: HardDrive, label: `${plan.storage_gb} GB NVMe` },
-                    { icon: Globe, label: "DDoS Protection" },
+                    { icon: Shield, label: "100G DDoS" },
                   ].map(({ icon: Icon, label }) => (
-                    <div key={label} className="flex items-center gap-1.5 text-zinc-400">
+                    <div key={label} className="flex items-center gap-1.5 text-zinc-300">
                       <Icon size={12} className="text-indigo-400" />
                       {label}
                     </div>
@@ -183,39 +352,50 @@ export default function CheckoutPage() {
                 </div>
               </div>
 
-              {/* Pricing breakdown */}
               <div className="space-y-3 mb-5 pb-5 border-b border-white/[0.06]">
                 <div className="flex justify-between text-sm">
-                  <span className="text-zinc-400">Base price</span>
+                  <span className="text-zinc-400">Monthly equivalent</span>
                   <span className="text-white">${price.toFixed(2)}/mo</span>
                 </div>
                 {billing === "yearly" && (
                   <div className="flex justify-between text-sm">
-                    <span className="text-emerald-400">Yearly discount (20%)</span>
-                    <span className="text-emerald-400">-${(plan.price_monthly * 12 - plan.price_yearly).toFixed(2)}</span>
+                    <span className="text-emerald-400">Yearly savings</span>
+                    <span className="text-emerald-400">
+                      -${(plan.price_monthly * 12 - plan.price_yearly).toFixed(2)}
+                    </span>
                   </div>
                 )}
-              </div>
-
-              <div className="flex justify-between items-baseline mb-6">
-                <span className="text-zinc-400 text-sm">Total {billing}</span>
-                <div className="text-right">
-                  <span className="text-2xl font-bold text-white">${total.toFixed(2)}</span>
-                  <span className="text-zinc-500 text-xs">/{billing === "yearly" ? "year" : "month"}</span>
+                <div className="flex justify-between text-xs text-zinc-500">
+                  <span>Region</span>
+                  <span className="text-zinc-300">{location}</span>
+                </div>
+                <div className="flex justify-between text-xs text-zinc-500">
+                  <span>OS</span>
+                  <span className="text-zinc-300">{os}</span>
                 </div>
               </div>
 
-              {/* Features */}
+              <div className="flex justify-between items-baseline mb-6">
+                <span className="text-zinc-400 text-sm">Due today</span>
+                <div className="text-right">
+                  <span className="text-2xl font-bold text-white">${total.toFixed(2)}</span>
+                  <span className="text-zinc-500 text-xs">/{billing === "yearly" ? "yr" : "mo"}</span>
+                </div>
+              </div>
+
               <div className="space-y-2 mb-6">
-                {["Free 7-day trial", "No setup fees", "Cancel anytime", "24/7 support"].map((f) => (
-                  <div key={f} className="flex items-center gap-2 text-xs text-zinc-400">
-                    <Check size={12} className="text-emerald-400" />
-                    {f}
-                  </div>
-                ))}
+                {["Instant provisioning (<60s)", "No setup fees", "Cancel anytime", "24/7 engineering support"].map(
+                  (f) => (
+                    <div key={f} className="flex items-center gap-2 text-xs text-zinc-400">
+                      <Check size={12} className="text-emerald-400" />
+                      {f}
+                    </div>
+                  )
+                )}
               </div>
 
               <motion.button
+                type="button"
                 onClick={handleCheckout}
                 disabled={loading}
                 whileHover={{ scale: 1.02, boxShadow: "0 0 25px rgba(99,102,241,0.5)" }}
@@ -226,20 +406,27 @@ export default function CheckoutPage() {
                   <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                 ) : (
                   <>
-                    Proceed to Payment
+                    Deploy & Pay Now
                     <ArrowRight size={16} />
                   </>
                 )}
               </motion.button>
 
               <p className="text-center text-xs text-zinc-600 mt-3">
-                Secured by{" "}
-                <span className="text-zinc-400">Stripe</span> · 256-bit SSL
+                Secured by <span className="text-zinc-400">Stripe</span> · 256-bit SSL
               </p>
             </div>
           </motion.div>
         </div>
       </div>
     </div>
+  );
+}
+
+export default function CheckoutPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen pt-32 text-center text-zinc-500 text-sm">Loading checkout...</div>}>
+      <CheckoutContent />
+    </Suspense>
   );
 }
