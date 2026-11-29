@@ -82,12 +82,12 @@ export function DashboardSidebar() {
             <p className="px-3 mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-zinc-600">
               Management
             </p>
-            <Link href="/dashboard/admin">
+            <Link href="/admin">
               <motion.div
                 whileHover={{ x: 2 }}
                 className={cn(
                   "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all cursor-pointer group",
-                  pathname.startsWith("/dashboard/admin")
+                  pathname.startsWith("/admin")
                     ? "bg-cyan-500/15 text-white border border-cyan-500/30"
                     : "text-zinc-400 hover:text-white hover:bg-white/[0.04]"
                 )}
@@ -95,12 +95,12 @@ export function DashboardSidebar() {
                 <ShieldCheck
                   size={18}
                   className={cn(
-                    pathname.startsWith("/dashboard/admin")
+                    pathname.startsWith("/admin")
                       ? "text-cyan-400"
                       : "text-cyan-500/70 group-hover:text-cyan-400"
                   )}
                 />
-                Admin Panel
+                Admin Console
                 <span className="ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300">
                   ADMIN
                 </span>

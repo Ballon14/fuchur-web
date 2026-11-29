@@ -24,6 +24,25 @@ export async function GET() {
     supabase.from("profiles").select("*").order("created_at", { ascending: false }),
   ]);
 
+  const firstErr =
+    serversRes.error || ordersRes.error || ticketsRes.error || profilesRes.error;
+
+  let dbWarning: string | null = null;
+  if (firstErr) {
+    if (firstErr.code === "22P02") {
+      dbWarning =
+        "Kolom user_id masih bertipe UUID. Jalankan supabase/ALL_IN_ONE_MIGRATION.sql di Supabase SQL Editor.";
+    } else if (
+      firstErr.code === "PGRST301" ||
+      firstErr.message?.toLowerCase().includes("jwt")
+    ) {
+      dbWarning =
+        "Koneksi Clerk ↔ Supabase belum aktif. Tambahkan SUPABASE_SERVICE_ROLE_KEY di .env (paling cepat) atau aktifkan Clerk di Supabase Third-Party Auth.";
+    } else {
+      dbWarning = firstErr.message;
+    }
+  }
+
   const servers = serversRes.data ?? [];
   const orders = ordersRes.data ?? [];
   const tickets = ticketsRes.data ?? [];
@@ -35,6 +54,7 @@ export async function GET() {
     .reduce((sum, o) => sum + Number(o.amount ?? 0), 0);
 
   return NextResponse.json({
+    dbWarning,
     stats: {
       totalRevenue,
       activeServers: servers.filter((s) => s.status === "running").length,

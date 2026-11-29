@@ -123,7 +123,7 @@ export function DashboardHeader() {
   };
 
   const navItems = isAdmin
-    ? [...MOBILE_NAV, { icon: ShieldCheck, label: "Admin Panel", href: "/dashboard/admin" }]
+    ? [...MOBILE_NAV, { icon: ShieldCheck, label: "Admin Console", href: "/admin" }]
     : MOBILE_NAV;
 
   return (

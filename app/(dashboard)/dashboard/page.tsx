@@ -1,22 +1,41 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Server, CreditCard, LifeBuoy, TrendingUp, ArrowUpRight, Plus } from "lucide-react";
+import { Server, CreditCard, LifeBuoy, TrendingUp, ArrowUpRight, Plus, ShieldCheck } from "lucide-react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import type { ServerRow, OrderRow, TicketRow, InvoiceRow } from "@/types/database.types";
 import { ServerCard } from "@/components/dashboard/ServerCard";
 import { ActivityFeed, type ActivityItem } from "@/components/dashboard/ActivityFeed";
 import { formatPrice } from "@/lib/utils";
 
-export default function DashboardPage() {
+function DashboardContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const forceCustomerView = searchParams.get("view") === "customer";
+
   const [servers, setServers] = useState<ServerRow[]>([]);
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [invoices, setInvoices] = useState<InvoiceRow[]>([]);
   const [tickets, setTickets] = useState<TicketRow[]>([]);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    fetch("/api/profile")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((profileData) => {
+        if (profileData?.isAdmin) {
+          setIsAdmin(true);
+          if (!forceCustomerView) {
+            router.replace("/admin");
+            return;
+          }
+        }
+      })
+      .catch(() => {});
+
     fetch("/api/overview")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
@@ -29,7 +48,7 @@ export default function DashboardPage() {
         setLoading(false);
       })
       .catch(() => setLoading(false));
-  }, []);
+  }, [forceCustomerView, router]);
 
   const activeServers = servers.filter((s) => s.status === "running").length;
   const monthlySpend = orders
@@ -108,6 +127,21 @@ export default function DashboardPage() {
 
   return (
     <div className="max-w-7xl mx-auto space-y-8">
+      {isAdmin && (
+        <div className="p-3.5 rounded-2xl bg-cyan-500/10 border border-cyan-500/25 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs text-cyan-300">
+            <ShieldCheck size={16} />
+            <span>Anda sedang melihat pratinjau tampilan Customer Dashboard.</span>
+          </div>
+          <Link
+            href="/admin"
+            className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white transition-colors"
+          >
+            Kembali ke Admin Console →
+          </Link>
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-white">Overview</h1>
@@ -199,5 +233,13 @@ export default function DashboardPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function DashboardPage() {
+  return (
+    <Suspense fallback={<div className="p-6 text-sm text-zinc-500">Loading dashboard...</div>}>
+      <DashboardContent />
+    </Suspense>
   );
 }
