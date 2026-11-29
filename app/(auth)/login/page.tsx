@@ -1,11 +1,11 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { Mail, Lock, Eye, EyeOff, Zap, ArrowRight, Sparkles, AlertCircle } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
+import { createClient, getSupabaseEnv } from "@/lib/supabase/client";
 
 function LoginForm() {
   const router = useRouter();
@@ -19,9 +19,39 @@ function LoginForm() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(searchParams.get("error"));
   const [message, setMessage] = useState<string | null>(null);
+  const [needsConfirm, setNeedsConfirm] = useState(false);
+  const [providers, setProviders] = useState<{ google: boolean; github: boolean }>({
+    google: false,
+    github: false,
+  });
+
+  useEffect(() => {
+    const { url, key, isConfigured } = getSupabaseEnv();
+    if (!isConfigured || !url || !key) return;
+    fetch(`${url}/auth/v1/settings`, { headers: { apikey: key } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.external) {
+          setProviders({
+            google: Boolean(data.external.google),
+            github: Boolean(data.external.github),
+          });
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const handleOAuth = async (provider: "google" | "github") => {
     setError(null);
+    setMessage(null);
+
+    if (!providers[provider]) {
+      setError(
+        `Login ${provider === "google" ? "Google" : "GitHub"} belum diaktifkan di Supabase Dashboard (Authentication → Providers). Silakan gunakan Email & Password atau Magic Link.`
+      );
+      return;
+    }
+
     setLoading(true);
     try {
       const supabase = createClient();
@@ -39,10 +69,37 @@ function LoginForm() {
     }
   };
 
+  const handleResendConfirmation = async () => {
+    if (!email) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const supabase = createClient();
+      const { error: resendErr } = await supabase.auth.resend({
+        type: "signup",
+        email,
+        options: {
+          emailRedirectTo: `${window.location.origin}/api/auth/callback?next=${encodeURIComponent(redirectTo)}`,
+        },
+      });
+      if (resendErr) {
+        setError(resendErr.message);
+      } else {
+        setNeedsConfirm(false);
+        setMessage(`Email konfirmasi dikirim ulang ke ${email}. Cek inbox/spam kamu.`);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to resend email");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setMessage(null);
+    setNeedsConfirm(false);
     setLoading(true);
 
     try {
@@ -57,7 +114,7 @@ function LoginForm() {
         if (otpError) {
           setError(otpError.message);
         } else {
-          setMessage("Magic link sent! Check your inbox to sign in.");
+          setMessage("Magic link terkirim! Cek inbox/spam email kamu untuk login.");
         }
       } else {
         const { error: signInError } = await supabase.auth.signInWithPassword({
@@ -65,10 +122,17 @@ function LoginForm() {
           password,
         });
         if (signInError) {
-          setError(signInError.message);
+          if (signInError.message.toLowerCase().includes("email not confirmed")) {
+            setNeedsConfirm(true);
+            setError("Email belum dikonfirmasi. Cek inbox kamu atau kirim ulang link verifikasi.");
+          } else if (signInError.message.toLowerCase().includes("invalid login credentials")) {
+            setError("Email atau password salah, atau akun belum terdaftar.");
+          } else {
+            setError(signInError.message);
+          }
         } else {
-          router.push(redirectTo);
           router.refresh();
+          router.push(redirectTo);
         }
       }
     } catch (err) {
@@ -98,7 +162,6 @@ function LoginForm() {
       </div>
 
       <div className="glass rounded-2xl border border-white/[0.08] p-8">
-        {/* Auth Mode Switcher */}
         <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-white/[0.03] border border-white/[0.06] mb-6">
           <button
             type="button"
@@ -124,7 +187,6 @@ function LoginForm() {
           </button>
         </div>
 
-        {/* OAuth */}
         <div className="space-y-3 mb-6">
           <motion.button
             type="button"
@@ -158,7 +220,6 @@ function LoginForm() {
           </motion.button>
         </div>
 
-        {/* Divider */}
         <div className="flex items-center gap-4 mb-6">
           <div className="flex-1 h-px bg-white/[0.06]" />
           <span className="text-zinc-600 text-xs">OR</span>
@@ -166,9 +227,20 @@ function LoginForm() {
         </div>
 
         {error && (
-          <div className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2">
-            <AlertCircle size={15} className="shrink-0" />
-            <span>{error}</span>
+          <div className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs space-y-2">
+            <div className="flex items-start gap-2">
+              <AlertCircle size={15} className="shrink-0 mt-0.5" />
+              <span>{error}</span>
+            </div>
+            {needsConfirm && email && (
+              <button
+                type="button"
+                onClick={handleResendConfirmation}
+                className="underline text-indigo-300 hover:text-white cursor-pointer block ml-5"
+              >
+                Kirim ulang email verifikasi ke {email}
+              </button>
+            )}
           </div>
         )}
 

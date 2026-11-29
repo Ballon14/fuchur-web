@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Mail, Lock, User, Eye, EyeOff, Zap, ArrowRight, Check, AlertCircle } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
+import { createClient, getSupabaseEnv } from "@/lib/supabase/client";
 
 const BENEFITS = [
   "7-day free trial, no credit card",
@@ -21,9 +21,36 @@ export default function RegisterPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [providers, setProviders] = useState<{ google: boolean; github: boolean }>({
+    google: false,
+    github: false,
+  });
+
+  useEffect(() => {
+    const { url, key, isConfigured } = getSupabaseEnv();
+    if (!isConfigured || !url || !key) return;
+    fetch(`${url}/auth/v1/settings`, { headers: { apikey: key } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.external) {
+          setProviders({
+            google: Boolean(data.external.google),
+            github: Boolean(data.external.github),
+          });
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const handleOAuth = async (provider: "google" | "github") => {
     setError(null);
+    if (!providers[provider]) {
+      setError(
+        `Daftar via ${provider === "google" ? "Google" : "GitHub"} belum diaktifkan di Supabase Dashboard (Authentication → Providers). Silakan daftar dengan Email & Password.`
+      );
+      return;
+    }
+
     setLoading(true);
     try {
       const supabase = createClient();
@@ -60,8 +87,8 @@ export default function RegisterPage() {
       if (signUpError) {
         setError(signUpError.message);
       } else if (data.session) {
-        router.push("/dashboard");
         router.refresh();
+        router.push("/dashboard");
       } else {
         router.push(`/verify?email=${encodeURIComponent(email)}`);
       }
@@ -141,8 +168,8 @@ export default function RegisterPage() {
         </div>
 
         {error && (
-          <div className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2">
-            <AlertCircle size={15} className="shrink-0" />
+          <div className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-start gap-2">
+            <AlertCircle size={15} className="shrink-0 mt-0.5" />
             <span>{error}</span>
           </div>
         )}
