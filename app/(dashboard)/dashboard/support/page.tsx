@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { LifeBuoy, Plus, Send, CheckCircle2 } from "lucide-react";
+import { LifeBuoy, Plus, Send, CheckCircle2, AlertCircle } from "lucide-react";
 import type { TicketRow } from "@/types/database.types";
 import { formatDate } from "@/lib/utils";
 
@@ -17,12 +17,14 @@ export default function SupportPage() {
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/api/tickets")
       .then((res) => (res.ok ? res.json() : { tickets: [] }))
       .then((data) => {
         setTickets(data.tickets ?? []);
+        if (data.warning) setError(data.warning);
         setLoading(false);
       })
       .catch(() => setLoading(false));
@@ -32,22 +34,30 @@ export default function SupportPage() {
     e.preventDefault();
     setSubmitting(true);
     setSuccess(null);
+    setError(null);
 
-    const res = await fetch("/api/tickets", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title, category, priority, message }),
-    });
+    try {
+      const res = await fetch("/api/tickets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, category, priority, message }),
+      });
 
-    if (res.ok) {
       const data = await res.json();
-      setTickets((prev) => [data.ticket, ...prev]);
-      setTitle("");
-      setMessage("");
-      setShowForm(false);
-      setSuccess("Support ticket created. An engineer will respond shortly.");
+      if (res.ok && data.ticket) {
+        setTickets((prev) => [data.ticket, ...prev]);
+        setTitle("");
+        setMessage("");
+        setShowForm(false);
+        setSuccess("Tiket support berhasil dibuat. Tim engineer kami akan segera merespons.");
+      } else {
+        setError(data.error || "Gagal membuat tiket support.");
+      }
+    } catch {
+      setError("Gagal menghubungi server.");
+    } finally {
+      setSubmitting(false);
     }
-    setSubmitting(false);
   };
 
   return (
@@ -67,6 +77,13 @@ export default function SupportPage() {
           {showForm ? "Cancel" : "New Ticket"}
         </motion.button>
       </div>
+
+      {error && (
+        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-start gap-2.5">
+          <AlertCircle size={16} className="shrink-0 mt-0.5" />
+          <span>{error}</span>
+        </div>
+      )}
 
       {success && (
         <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs flex items-center gap-2">
