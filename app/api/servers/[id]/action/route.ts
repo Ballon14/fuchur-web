@@ -3,6 +3,7 @@ import { z } from "zod";
 import { auth } from "@clerk/nextjs/server";
 import { createClient } from "@/lib/supabase/server";
 import { createNotification } from "@/lib/notifications";
+import { controlProxmoxVm, isProxmoxConfigured, parseProxmoxTarget } from "@/lib/proxmox";
 
 const ActionSchema = z.object({
   action: z.enum(["start", "stop", "restart", "reinstall"]),
@@ -33,6 +34,24 @@ export async function POST(
 
   const { action, os } = parsed.data;
   const nextStatus = action === "stop" ? "stopped" : "running";
+
+  const { data: existingServer } = await supabase
+    .from("servers")
+    .select("id, datacenter")
+    .eq("id", id)
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (!existingServer) {
+    return NextResponse.json({ error: "Server not found" }, { status: 404 });
+  }
+
+  if (action !== "reinstall" && isProxmoxConfigured()) {
+    const target = parseProxmoxTarget(existingServer.datacenter);
+    if (target) {
+      await controlProxmoxVm(target.node, target.vmid, action);
+    }
+  }
 
   const updatePayload: {
     status: "running" | "stopped";
