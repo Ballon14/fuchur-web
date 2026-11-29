@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { clerkClient } from "@clerk/nextjs/server";
 import { getAdminContext } from "@/lib/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -27,10 +28,42 @@ export async function PATCH(
     return NextResponse.json({ error: "Supabase not configured" }, { status: 500 });
   }
 
+  // Sync role to Clerk publicMetadata as well
+  let email: string | null = null;
+  let fallbackName = "Cloud Customer";
+  let avatarUrl: string | null = null;
+  try {
+    const client = await clerkClient();
+    const cu = await client.users.getUser(id);
+    email = cu.emailAddresses[0]?.emailAddress ?? null;
+    fallbackName =
+      [cu.firstName, cu.lastName].filter(Boolean).join(" ") ||
+      cu.username ||
+      (email ? email.split("@")[0] : "Cloud Customer");
+    avatarUrl = cu.imageUrl ?? null;
+
+    await client.users.updateUserMetadata(id, {
+      publicMetadata: {
+        ...(cu.publicMetadata ?? {}),
+        role: parsed.data.role,
+      },
+    });
+  } catch {
+    // Non-fatal if Clerk metadata update is skipped
+  }
+
   const { data: profile, error } = await supabase
     .from("profiles")
-    .update({ role: parsed.data.role, updated_at: new Date().toISOString() })
-    .eq("id", id)
+    .upsert(
+      {
+        id,
+        full_name: fallbackName,
+        avatar_url: avatarUrl,
+        role: parsed.data.role,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "id" }
+    )
     .select("*")
     .single();
 
@@ -38,5 +71,5 @@ export async function PATCH(
     return NextResponse.json({ error: error?.message ?? "Role update failed" }, { status: 400 });
   }
 
-  return NextResponse.json({ profile });
+  return NextResponse.json({ profile: { ...profile, email } });
 }

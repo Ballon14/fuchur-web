@@ -36,6 +36,27 @@ export async function GET() {
     .eq("id", userId)
     .maybeSingle();
 
+  if (!data && user) {
+    const { data: synced } = await supabase
+      .from("profiles")
+      .upsert(
+        {
+          id: userId,
+          full_name: fallbackName || user.emailAddresses[0]?.emailAddress?.split("@")[0] || "Cloud User",
+          avatar_url: user.imageUrl ?? null,
+          role: isAdmin ? "admin" : "user",
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "id" }
+      )
+      .select("*")
+      .maybeSingle();
+
+    if (synced) {
+      return NextResponse.json({ isAdmin, profile: synced });
+    }
+  }
+
   return NextResponse.json({
     isAdmin,
     profile: data ?? {

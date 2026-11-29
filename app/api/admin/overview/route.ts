@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { clerkClient } from "@clerk/nextjs/server";
 import { getAdminContext } from "@/lib/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -47,7 +48,92 @@ export async function GET() {
   const orders = ordersRes.data ?? [];
   const tickets = ticketsRes.data ?? [];
   const plans = plansRes.data ?? [];
-  const profiles = profilesRes.data ?? [];
+  const dbProfiles = profilesRes.data ?? [];
+
+  // Sync & enrich customer profiles from Clerk so Customer CRM always shows real users
+  const adminEmails = (process.env.ADMIN_EMAILS ?? "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+
+  let clerkUsers: Awaited<ReturnType<Awaited<ReturnType<typeof clerkClient>>["users"]["getUserList"]>>["data"] = [];
+  try {
+    const client = await clerkClient();
+    const list = await client.users.getUserList({ limit: 100 });
+    clerkUsers = list.data;
+  } catch {
+    // Fallback gracefully if Clerk user list fails
+  }
+
+  const profileMap = new Map(dbProfiles.map((p) => [p.id, p]));
+  const missingUpserts: Array<{
+    id: string;
+    full_name: string | null;
+    avatar_url: string | null;
+    role: string;
+  }> = [];
+
+  for (const cu of clerkUsers) {
+    const email = cu.emailAddresses[0]?.emailAddress?.toLowerCase() ?? "";
+    const metaRole = (cu.publicMetadata as { role?: string } | undefined)?.role;
+    const isCuAdmin = metaRole === "admin" || (email ? adminEmails.includes(email) : false);
+    const fullName =
+      [cu.firstName, cu.lastName].filter(Boolean).join(" ") ||
+      cu.username ||
+      (email ? email.split("@")[0] : "Cloud User");
+
+    if (!profileMap.has(cu.id)) {
+      missingUpserts.push({
+        id: cu.id,
+        full_name: fullName,
+        avatar_url: cu.imageUrl ?? null,
+        role: isCuAdmin ? "admin" : "user",
+      });
+    }
+  }
+
+  // Persist newly discovered Clerk users to Supabase profiles when writable
+  if (!dbWarning && missingUpserts.length > 0) {
+    const { data: inserted } = await supabase
+      .from("profiles")
+      .upsert(missingUpserts, { onConflict: "id" })
+      .select("*");
+    if (inserted) {
+      for (const row of inserted) {
+        profileMap.set(row.id, row);
+      }
+    }
+  }
+
+  const clerkMap = new Map(clerkUsers.map((cu) => [cu.id, cu]));
+  const allIds = new Set([...profileMap.keys(), ...clerkMap.keys()]);
+
+  const profiles = Array.from(allIds).map((id) => {
+    const dbRow = profileMap.get(id);
+    const cu = clerkMap.get(id);
+    const email = cu?.emailAddresses[0]?.emailAddress ?? null;
+    const fullName =
+      dbRow?.full_name ||
+      (cu ? [cu.firstName, cu.lastName].filter(Boolean).join(" ") || cu.username : null) ||
+      (email ? email.split("@")[0] : "Cloud Customer");
+    const metaRole = (cu?.publicMetadata as { role?: string } | undefined)?.role;
+    const isCuAdmin =
+      dbRow?.role === "admin" ||
+      metaRole === "admin" ||
+      (email ? adminEmails.includes(email.toLowerCase()) : false);
+
+    return {
+      id,
+      full_name: fullName,
+      email,
+      avatar_url: dbRow?.avatar_url ?? cu?.imageUrl ?? null,
+      phone: dbRow?.phone ?? cu?.phoneNumbers[0]?.phoneNumber ?? null,
+      company: dbRow?.company ?? null,
+      role: isCuAdmin ? "admin" : (dbRow?.role ?? "user"),
+      created_at: dbRow?.created_at ?? (cu ? new Date(cu.createdAt).toISOString() : new Date().toISOString()),
+      updated_at: dbRow?.updated_at ?? new Date().toISOString(),
+    };
+  });
 
   const totalRevenue = orders
     .filter((o) => o.status === "active" || o.status === "processing")

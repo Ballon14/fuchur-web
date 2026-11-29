@@ -9,7 +9,6 @@ import {
   LifeBuoy,
   Layers,
   Users,
-  ArrowLeftRight,
   LogOut,
   Zap,
   ShieldCheck,
@@ -105,14 +104,6 @@ export function AdminSidebar() {
           <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-widest text-gray-600">
             Navigasi
           </p>
-          <Link href="/dashboard?view=customer">
-            <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-gray-500 hover:text-white hover:bg-white/[0.05] transition-all cursor-pointer">
-              <div className="w-8 h-8 rounded-lg bg-white/[0.04] flex items-center justify-center">
-                <ArrowLeftRight size={15} className="text-indigo-400" />
-              </div>
-              <span>Customer View</span>
-            </div>
-          </Link>
           <Link href="/">
             <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-gray-500 hover:text-white hover:bg-white/[0.05] transition-all cursor-pointer">
               <div className="w-8 h-8 rounded-lg bg-white/[0.04] flex items-center justify-center">

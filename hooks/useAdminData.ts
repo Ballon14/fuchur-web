@@ -3,6 +3,10 @@
 import { useEffect, useState } from "react";
 import type { OrderRow, PlanRow, ProfileRow, ServerRow, TicketRow } from "@/types/database.types";
 
+export type AdminCustomerProfile = ProfileRow & {
+  email?: string | null;
+};
+
 export interface AdminStats {
   totalRevenue: number;
   activeServers: number;
@@ -21,7 +25,7 @@ export function useAdminData() {
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [tickets, setTickets] = useState<TicketRow[]>([]);
   const [plans, setPlans] = useState<PlanRow[]>([]);
-  const [profiles, setProfiles] = useState<ProfileRow[]>([]);
+  const [profiles, setProfiles] = useState<AdminCustomerProfile[]>([]);
 
   useEffect(() => {
     fetch("/api/admin/overview")
