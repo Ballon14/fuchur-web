@@ -37,7 +37,14 @@ export async function proxy(req: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { pathname } = req.nextUrl;
+  const { pathname, searchParams } = req.nextUrl;
+
+  // Safeguard: if Supabase redirects OAuth/email code to "/" (Site URL), forward to /api/auth/callback
+  if (pathname === "/" && (searchParams.has("code") || searchParams.has("token_hash"))) {
+    const callbackUrl = req.nextUrl.clone();
+    callbackUrl.pathname = "/api/auth/callback";
+    return NextResponse.redirect(callbackUrl);
+  }
 
   if (!user && PROTECTED_ROUTES.some((route) => pathname.startsWith(route))) {
     const redirectUrl = req.nextUrl.clone();
