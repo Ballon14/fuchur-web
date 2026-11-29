@@ -21,6 +21,7 @@ import {
 import type { ServerRow } from "@/types/database.types";
 import { useServerMetrics } from "@/hooks/useServerMetrics";
 import { MetricsChart } from "@/components/dashboard/MetricsChart";
+import { XtermConsole } from "@/components/dashboard/XtermConsole";
 import { cn, formatDate, getStatusBg, getStatusColor } from "@/lib/utils";
 
 type TabType = "overview" | "metrics" | "console" | "settings";
@@ -42,13 +43,6 @@ export default function ServerDetailPage() {
   const [newHostname, setNewHostname] = useState("");
   const [reinstallOs, setReinstallOs] = useState("Ubuntu 24.04 LTS");
   const [notice, setNotice] = useState<string | null>(null);
-
-  // Web SSH console state
-  const [cmdInput, setCmdInput] = useState("");
-  const [terminalLines, setTerminalLines] = useState<string[]>([
-    "FuchurCloud WebSSH v2.4 — Secure TLS Tunnel Established",
-    "Type 'help', 'uname -a', 'htop', 'df -h', or 'uptime'",
-  ]);
 
   const { metrics } = useServerMetrics(serverId, server?.status === "running");
 
@@ -113,36 +107,6 @@ export default function ServerDetailPage() {
     navigator.clipboard.writeText(server.ip_address);
     setCopiedIp(true);
     setTimeout(() => setCopiedIp(false), 1500);
-  };
-
-  const handleConsoleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const cmd = cmdInput.trim();
-    if (!cmd) return;
-
-    let output = `bash: ${cmd}: command executed (exit 0)`;
-    if (cmd === "help") {
-      output = "Available demo commands: uname -a | uptime | df -h | free -m | clear";
-    } else if (cmd === "uname -a") {
-      output = `Linux ${server?.hostname ?? "vps"} 6.8.0-45-generic #45-Ubuntu SMP x86_64 GNU/Linux`;
-    } else if (cmd === "uptime") {
-      output = " 01:58:12 up 14 days,  6:42,  1 user,  load average: 0.24, 0.19, 0.14";
-    } else if (cmd === "df -h") {
-      output = `Filesystem      Size  Used Avail Use% Mounted on\n/dev/nvme0n1p1  ${server?.storage_gb ?? 80}G   14G   ${(server?.storage_gb ?? 80) - 14}G  18% /`;
-    } else if (cmd === "free -m") {
-      output = `               total        used        free\nMem:           ${(server?.ram_gb ?? 4) * 1024}        1842        ${(server?.ram_gb ?? 4) * 1024 - 1842}`;
-    } else if (cmd === "clear") {
-      setTerminalLines([]);
-      setCmdInput("");
-      return;
-    }
-
-    setTerminalLines((prev) => [
-      ...prev,
-      `root@${server?.hostname ?? "vps"}:~# ${cmd}`,
-      output,
-    ]);
-    setCmdInput("");
   };
 
   if (loading) {
@@ -260,7 +224,7 @@ export default function ServerDetailPage() {
               { icon: Cpu, label: "vCPU", value: `${server.vcpu ?? 2} Cores`, sub: `${latest?.cpu_percent ?? 22}% current` },
               { icon: Server, label: "Memory", value: `${server.ram_gb ?? 4} GB`, sub: `${latest?.ram_percent ?? 41}% current` },
               { icon: HardDrive, label: "NVMe Disk", value: `${server.storage_gb ?? 80} GB`, sub: `${latest?.disk_percent ?? 18}% used` },
-              { icon: Globe, label: "Region", value: server.location ?? "Singapore", sub: `Created ${formatDate(server.created_at)}` },
+              { icon: Globe, label: "Region", value: server.location ?? "Purworejo (ID-PWR1)", sub: `Created ${formatDate(server.created_at)}` },
             ].map(({ icon: Icon, label, value, sub }) => (
               <div key={label} className="glass rounded-2xl border border-white/[0.08] p-5">
                 <Icon size={18} className="text-indigo-400 mb-3" />
@@ -278,38 +242,16 @@ export default function ServerDetailPage() {
       {tab === "metrics" && <MetricsChart metrics={metrics} />}
 
       {tab === "console" && (
-        <div className="glass rounded-2xl border border-white/[0.08] overflow-hidden">
-          <div className="px-4 py-3 bg-[#090d16] border-b border-white/[0.06] flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-full bg-rose-500/80" />
-              <span className="w-3 h-3 rounded-full bg-amber-500/80" />
-              <span className="w-3 h-3 rounded-full bg-emerald-500/80" />
-              <span className="text-xs font-mono text-zinc-400 ml-2">
-                ssh root@{server.ip_address ?? server.hostname}
-              </span>
-            </div>
-            <span className="text-[11px] font-mono text-emerald-400">CONNECTED</span>
-          </div>
-
-          <div className="p-5 bg-[#02050d] font-mono text-xs text-zinc-300 h-80 overflow-y-auto space-y-1.5 whitespace-pre-wrap">
-            {terminalLines.map((line, i) => (
-              <div key={i} className={line.startsWith("root@") ? "text-cyan-400" : "text-zinc-300"}>
-                {line}
-              </div>
-            ))}
-          </div>
-
-          <form onSubmit={handleConsoleSubmit} className="flex items-center border-t border-white/[0.06] bg-[#060a14] px-4 py-3 gap-2">
-            <span className="font-mono text-xs text-indigo-400">root@{server.hostname}:~#</span>
-            <input
-              type="text"
-              value={cmdInput}
-              onChange={(e) => setCmdInput(e.target.value)}
-              placeholder="Enter command (e.g. uname -a, uptime, df -h)..."
-              className="flex-1 bg-transparent text-xs font-mono text-white outline-none placeholder:text-zinc-700"
-            />
-          </form>
-        </div>
+        <XtermConsole
+          serverId={server.id}
+          hostname={server.hostname}
+          ipAddress={server.ip_address}
+          os={server.os}
+          vcpu={server.vcpu}
+          ramGb={server.ram_gb}
+          storageGb={server.storage_gb}
+          location={server.location}
+        />
       )}
 
       {tab === "settings" && (
