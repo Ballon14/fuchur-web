@@ -29,7 +29,10 @@ export default function AdminCustomersPage() {
       setProfiles((prev) =>
         prev.map((p) => (p.id === profile.id ? { ...p, ...data.profile } : p))
       );
-      setNotice(`Role ${profile.full_name || profile.email || profile.id} diubah ke '${nextRole}'.`);
+      setNotice(
+        data.warning ??
+          `Role ${profile.full_name || profile.email || profile.id} diubah ke '${nextRole}'.`
+      );
     } else {
       const err = await res.json().catch(() => ({}));
       setNotice(`Gagal mengubah role: ${err.error ?? "Unknown error"}`);

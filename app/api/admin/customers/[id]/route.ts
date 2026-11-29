@@ -23,15 +23,13 @@ export async function PATCH(
     return NextResponse.json({ error: "Invalid role" }, { status: 400 });
   }
 
-  const supabase = await createClient();
-  if (!supabase) {
-    return NextResponse.json({ error: "Supabase not configured" }, { status: 500 });
-  }
-
-  // Sync role to Clerk publicMetadata as well
+  // 1. Sync role to Clerk publicMetadata (primary auth source of truth)
   let email: string | null = null;
   let fallbackName = "Cloud Customer";
   let avatarUrl: string | null = null;
+  let clerkUpdated = false;
+  let clerkError: string | null = null;
+
   try {
     const client = await clerkClient();
     const cu = await client.users.getUser(id);
@@ -48,28 +46,66 @@ export async function PATCH(
         role: parsed.data.role,
       },
     });
-  } catch {
-    // Non-fatal if Clerk metadata update is skipped
+    clerkUpdated = true;
+  } catch (err) {
+    clerkError = err instanceof Error ? err.message : "Clerk metadata update failed";
   }
 
-  const { data: profile, error } = await supabase
-    .from("profiles")
-    .upsert(
-      {
+  // 2. Sync role to Supabase profiles table if configured & migrated
+  const supabase = await createClient();
+  if (supabase) {
+    const { data: profile, error } = await supabase
+      .from("profiles")
+      .upsert(
+        {
+          id,
+          full_name: fallbackName,
+          avatar_url: avatarUrl,
+          role: parsed.data.role,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "id" }
+      )
+      .select("*")
+      .single();
+
+    if (!error && profile) {
+      return NextResponse.json({ profile: { ...profile, email } });
+    }
+
+    if (clerkUpdated) {
+      return NextResponse.json({
+        profile: {
+          id,
+          full_name: fallbackName,
+          email,
+          avatar_url: avatarUrl,
+          role: parsed.data.role,
+          updated_at: new Date().toISOString(),
+        },
+        warning: `Role di Clerk berhasil diubah, namun sinkronisasi Supabase tertunda: ${error?.message ?? "RLS/migrasi belum aktif"}`,
+      });
+    }
+
+    return NextResponse.json(
+      { error: error?.message ?? clerkError ?? "Role update failed" },
+      { status: 400 }
+    );
+  }
+
+  if (clerkUpdated) {
+    return NextResponse.json({
+      profile: {
         id,
         full_name: fallbackName,
+        email,
         avatar_url: avatarUrl,
         role: parsed.data.role,
         updated_at: new Date().toISOString(),
       },
-      { onConflict: "id" }
-    )
-    .select("*")
-    .single();
-
-  if (error || !profile) {
-    return NextResponse.json({ error: error?.message ?? "Role update failed" }, { status: 400 });
+      warning: "Role di Clerk berhasil diubah (Supabase belum dikonfigurasi).",
+    });
   }
 
-  return NextResponse.json({ profile: { ...profile, email } });
+  return NextResponse.json({ error: clerkError ?? "Role update failed" }, { status: 400 });
 }
