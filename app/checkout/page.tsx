@@ -12,6 +12,8 @@ import {
   HardDrive,
   Shield,
   AlertCircle,
+  CreditCard,
+  QrCode,
 } from "lucide-react";
 import { formatPrice } from "@/lib/utils";
 
@@ -148,6 +150,7 @@ function CheckoutContent() {
   const [os, setOs] = useState(plan.os_options[0]);
   const [location, setLocation] = useState(plan.locations[0].name);
   const [hostname, setHostname] = useState(`fuchur-${plan.name.toLowerCase()}-01`);
+  const [gateway, setGateway] = useState<"midtrans" | "stripe">("midtrans");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -158,7 +161,9 @@ function CheckoutContent() {
     setError(null);
     setLoading(true);
     try {
-      const res = await fetch("/api/stripe/checkout", {
+      const endpoint =
+        gateway === "midtrans" ? "/api/midtrans/checkout" : "/api/stripe/checkout";
+      const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -319,6 +324,56 @@ function CheckoutContent() {
                 className="w-full bg-white/[0.03] border border-white/[0.08] focus:border-indigo-500/50 rounded-xl px-4 py-3 text-sm text-white placeholder:text-zinc-600 outline-none transition-colors font-mono"
               />
             </div>
+
+            {/* Payment Gateway */}
+            <div className="glass rounded-2xl border border-white/[0.08] p-5">
+              <h3 className="text-white font-semibold mb-4">Metode Pembayaran</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setGateway("midtrans")}
+                  className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
+                    gateway === "midtrans"
+                      ? "border-indigo-500/60 bg-indigo-500/15"
+                      : "border-white/[0.08] bg-white/[0.02] hover:border-white/20"
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-white">
+                      <QrCode size={15} className="text-indigo-400" /> Midtrans Snap
+                    </span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400">
+                      IDR
+                    </span>
+                  </div>
+                  <p className="text-xs text-zinc-400">
+                    QRIS, GoPay, OVO, Virtual Account (BCA/BNI/BRI/Mandiri), Kartu
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setGateway("stripe")}
+                  className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
+                    gateway === "stripe"
+                      ? "border-indigo-500/60 bg-indigo-500/15"
+                      : "border-white/[0.08] bg-white/[0.02] hover:border-white/20"
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-white">
+                      <CreditCard size={15} className="text-violet-400" /> Stripe / Sandbox
+                    </span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-zinc-300">
+                      CARD
+                    </span>
+                  </div>
+                  <p className="text-xs text-zinc-400">
+                    Kartu Internasional atau Instant Sandbox Provisioning
+                  </p>
+                </button>
+              </div>
+            </div>
           </motion.div>
 
           {/* Order summary */}
@@ -414,7 +469,11 @@ function CheckoutContent() {
               </motion.button>
 
               <p className="text-center text-xs text-zinc-600 mt-3">
-                Secured by <span className="text-zinc-400">Stripe</span> · 256-bit SSL
+                Secured by{" "}
+                <span className="text-zinc-400">
+                  {gateway === "midtrans" ? "Midtrans" : "Stripe"}
+                </span>{" "}
+                · 256-bit SSL
               </p>
             </div>
           </motion.div>
