@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import {
   ShieldCheck,
@@ -21,17 +21,16 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 
 const ADMIN_NAV = [
-  { icon: LayoutDashboard, label: "Executive NOC", tab: "overview" },
-  { icon: Server, label: "All VPS Fleet", tab: "servers" },
-  { icon: CreditCard, label: "Orders & Revenue", tab: "orders" },
-  { icon: LifeBuoy, label: "Ticket Desk", tab: "tickets" },
-  { icon: Layers, label: "Pricing & Plans", tab: "plans" },
-  { icon: Users, label: "Customers CRM", tab: "customers" },
+  { icon: LayoutDashboard, label: "Executive NOC", href: "/admin" },
+  { icon: Server, label: "All VPS Fleet", href: "/admin/servers" },
+  { icon: CreditCard, label: "Orders & Revenue", href: "/admin/orders" },
+  { icon: LifeBuoy, label: "Ticket Desk", href: "/admin/tickets" },
+  { icon: Layers, label: "Pricing & Plans", href: "/admin/plans" },
+  { icon: Users, label: "Customers CRM", href: "/admin/customers" },
 ];
 
 export function AdminSidebar() {
-  const searchParams = useSearchParams();
-  const currentTab = searchParams.get("tab") || "overview";
+  const pathname = usePathname();
   const { user, signOut } = useAuth();
 
   return (
@@ -56,11 +55,11 @@ export function AdminSidebar() {
         <p className="px-3 pt-1 pb-2 text-[10px] font-mono font-semibold uppercase tracking-widest text-zinc-600">
           Command Modules
         </p>
-        {ADMIN_NAV.map(({ icon: Icon, label, tab }) => {
-          const active = currentTab === tab;
-          const href = tab === "overview" ? "/admin" : `/admin?tab=${tab}`;
+        {ADMIN_NAV.map(({ icon: Icon, label, href }) => {
+          const active =
+            href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
           return (
-            <Link key={tab} href={href}>
+            <Link key={href} href={href}>
               <motion.div
                 whileHover={{ x: 3 }}
                 className={cn(
@@ -83,7 +82,6 @@ export function AdminSidebar() {
           );
         })}
 
-        {/* Cluster Telemetry Mini Widget */}
         <div className="pt-5 mt-5 border-t border-white/[0.06]">
           <div className="rounded-2xl bg-black/40 border border-cyan-500/15 p-3.5 space-y-2.5">
             <div className="flex items-center justify-between text-[10px] font-mono uppercase text-zinc-400">

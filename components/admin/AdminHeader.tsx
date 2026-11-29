@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   Menu,
   X,
@@ -23,19 +23,18 @@ import { useAuth } from "@/hooks/useAuth";
 import { BroadcastModal } from "@/components/admin/BroadcastModal";
 
 const MOBILE_ADMIN_NAV = [
-  { icon: LayoutDashboard, label: "Executive NOC", tab: "overview" },
-  { icon: Server, label: "All VPS Fleet", tab: "servers" },
-  { icon: CreditCard, label: "Orders & Revenue", tab: "orders" },
-  { icon: LifeBuoy, label: "Ticket Desk", tab: "tickets" },
-  { icon: Layers, label: "Pricing & Plans", tab: "plans" },
-  { icon: Users, label: "Customers CRM", tab: "customers" },
+  { icon: LayoutDashboard, label: "Executive NOC", href: "/admin" },
+  { icon: Server, label: "All VPS Fleet", href: "/admin/servers" },
+  { icon: CreditCard, label: "Orders & Revenue", href: "/admin/orders" },
+  { icon: LifeBuoy, label: "Ticket Desk", href: "/admin/tickets" },
+  { icon: Layers, label: "Pricing & Plans", href: "/admin/plans" },
+  { icon: Users, label: "Customers CRM", href: "/admin/customers" },
 ];
 
 export function AdminHeader() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [broadcastOpen, setBroadcastOpen] = useState(false);
-  const searchParams = useSearchParams();
-  const currentTab = searchParams.get("tab") || "overview";
+  const pathname = usePathname();
   const { signOut } = useAuth();
 
   return (
@@ -108,12 +107,12 @@ export function AdminHeader() {
                 </button>
               </div>
               <nav className="flex-1 space-y-1">
-                {MOBILE_ADMIN_NAV.map(({ icon: Icon, label, tab }) => {
-                  const active = currentTab === tab;
-                  const href = tab === "overview" ? "/admin" : `/admin?tab=${tab}`;
+                {MOBILE_ADMIN_NAV.map(({ icon: Icon, label, href }) => {
+                  const active =
+                    href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
                   return (
                     <Link
-                      key={tab}
+                      key={href}
                       href={href}
                       onClick={() => setDrawerOpen(false)}
                       className={cn(

@@ -11,6 +11,7 @@ import {
   Tooltip,
   CartesianGrid,
 } from "recharts";
+import Link from "next/link";
 import { Globe, CreditCard, LifeBuoy, Server } from "lucide-react";
 import type { OrderRow, ServerRow, TicketRow } from "@/types/database.types";
 import { formatPrice } from "@/lib/utils";
@@ -19,14 +20,12 @@ interface AdminOverviewViewProps {
   servers: ServerRow[];
   orders: OrderRow[];
   tickets: TicketRow[];
-  onNavigateTab: (tab: "servers" | "orders" | "tickets") => void;
 }
 
 export function AdminOverviewView({
   servers,
   orders,
   tickets,
-  onNavigateTab,
 }: AdminOverviewViewProps) {
   const serverStatusChartData = [
     { name: "Running", count: servers.filter((s) => s.status === "running").length },
@@ -167,9 +166,9 @@ export function AdminOverviewView({
             <h2 className="text-sm font-semibold text-white flex items-center gap-2">
               <CreditCard size={15} className="text-emerald-400" /> Transaksi Terbaru
             </h2>
-            <button onClick={() => onNavigateTab("orders")} className="text-xs text-cyan-400 hover:underline cursor-pointer">
+            <Link href="/admin/orders" className="text-xs text-cyan-400 hover:underline">
               Lihat Semua →
-            </button>
+            </Link>
           </div>
           {orders.length === 0 ? (
             <p className="text-xs text-zinc-500 py-8 text-center">Belum ada transaksi masuk.</p>
@@ -199,9 +198,9 @@ export function AdminOverviewView({
             <h2 className="text-sm font-semibold text-white flex items-center gap-2">
               <LifeBuoy size={15} className="text-amber-400" /> Antrean Tiket Support
             </h2>
-            <button onClick={() => onNavigateTab("tickets")} className="text-xs text-cyan-400 hover:underline cursor-pointer">
+            <Link href="/admin/tickets" className="text-xs text-cyan-400 hover:underline">
               Buka Ticket Desk →
-            </button>
+            </Link>
           </div>
           {tickets.length === 0 ? (
             <p className="text-xs text-zinc-500 py-8 text-center">Tidak ada tiket aktif saat ini.</p>
