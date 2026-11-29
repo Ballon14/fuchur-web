@@ -87,10 +87,11 @@ export async function POST(req: Request) {
       .single();
 
     if (orderErr || !order) {
-      return NextResponse.json(
-        { error: orderErr?.message ?? "Gagal membuat order" },
-        { status: 500 }
-      );
+      const msg =
+        orderErr?.code === "22P02"
+          ? "Database Supabase belum dimigrasi untuk Clerk ID (kolom user_id masih UUID). Jalankan supabase/ALL_IN_ONE_MIGRATION.sql di Supabase SQL Editor."
+          : orderErr?.message ?? "Gagal membuat order";
+      return NextResponse.json({ error: msg }, { status: 500 });
     }
 
     const snap = await createMidtransSnapTransaction({

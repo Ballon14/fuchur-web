@@ -74,7 +74,8 @@ insert into public.plans (
 on conflict (slug) do update set
   price_monthly = excluded.price_monthly,
   price_yearly = excluded.price_yearly,
-  currency = excluded.currency;
+  currency = excluded.currency,
+  locations = excluded.locations;
 
 -- PART 3: Notifications + Admin Role & RLS
 alter table public.profiles add column if not exists role text not null default 'user';
