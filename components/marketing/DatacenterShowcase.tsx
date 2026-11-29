@@ -8,7 +8,7 @@ interface Datacenter {
   id: string;
   city: string;
   country: string;
-  region: "Jawa" | "Sumatera" | "Bali & Timur";
+  region: "Jawa Tengah";
   pingMs: number;
   uptime: string;
   x: number;
@@ -16,16 +16,11 @@ interface Datacenter {
 }
 
 const DATACENTERS: Datacenter[] = [
-  { id: "jkt", city: "Jakarta (ID-JKT1)", country: "ID", region: "Jawa", pingMs: 5, uptime: "99.99%", x: 34, y: 66 },
-  { id: "bdo", city: "Bandung (ID-BDO1)", country: "ID", region: "Jawa", pingMs: 9, uptime: "99.99%", x: 39, y: 71 },
-  { id: "sub", city: "Surabaya (ID-SUB1)", country: "ID", region: "Jawa", pingMs: 12, uptime: "99.99%", x: 53, y: 70 },
-  { id: "bth", city: "Batam (ID-BTH1)", country: "ID", region: "Sumatera", pingMs: 14, uptime: "99.99%", x: 26, y: 40 },
-  { id: "dps", city: "Denpasar (ID-DPS1)", country: "ID", region: "Bali & Timur", pingMs: 18, uptime: "99.98%", x: 61, y: 74 },
-  { id: "upg", city: "Makassar (ID-UPG1)", country: "ID", region: "Bali & Timur", pingMs: 22, uptime: "99.98%", x: 74, y: 54 },
+  { id: "pwr", city: "Purworejo (ID-PWR1)", country: "ID", region: "Jawa Tengah", pingMs: 4, uptime: "99.99%", x: 50, y: 55 },
 ];
 
 export function DatacenterShowcase() {
-  const [region, setRegion] = useState<"ALL" | "Jawa" | "Sumatera" | "Bali & Timur">("ALL");
+  const [region, setRegion] = useState<"ALL" | "Jawa Tengah">("ALL");
   const [selected, setSelected] = useState<Datacenter>(DATACENTERS[0]);
 
   const visible =
@@ -36,31 +31,27 @@ export function DatacenterShowcase() {
       <div className="max-w-7xl mx-auto">
         <div className="text-center max-w-3xl mx-auto mb-14">
           <span className="inline-block text-xs font-semibold tracking-widest text-cyan-400 uppercase mb-4">
-            Indonesia Tier-3 Network
+            Purworejo Datacenter
           </span>
           <h2 className="text-4xl sm:text-5xl font-bold text-white mb-5">
             Server khusus di{" "}
-            <span className="text-gradient">Indonesia</span>
+            <span className="text-gradient">Purworejo</span>
           </h2>
           <p className="text-zinc-400 text-lg">
-            Infrastruktur VPS berlokasi di datacenter Tier-3 Indonesia (Jakarta, Surabaya, Batam)
-            dengan koneksi IIX & OpenIXP berlatensi rendah.
+            Seluruh infrastruktur VPS FuchurCloud berlokasi di datacenter Purworejo, Jawa Tengah
+            untuk latensi ultra-rendah dan keandalan maksimal.
           </p>
         </div>
 
         {/* Filter pills */}
         <div className="flex flex-wrap justify-center gap-2 mb-10">
-          {(["ALL", "Jawa", "Sumatera", "Bali & Timur"] as const).map((r) => (
+          {(["ALL"] as const).map((r) => (
             <button
               key={r}
               onClick={() => setRegion(r)}
-              className={`px-4 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                region === r
-                  ? "bg-gradient-to-r from-indigo-600 to-cyan-600 text-white shadow-[0_0_20px_rgba(6,182,212,0.35)]"
-                  : "glass border border-white/[0.08] text-zinc-400 hover:text-white"
-              }`}
+              className="px-4 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer bg-gradient-to-r from-indigo-600 to-cyan-600 text-white shadow-[0_0_20px_rgba(6,182,212,0.35)]"
             >
-              {r === "ALL" ? "Semua Node Indonesia" : r}
+              Purworejo, Indonesia (ID-PWR1)
             </button>
           ))}
         </div>

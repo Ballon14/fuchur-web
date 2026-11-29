@@ -86,7 +86,7 @@ export async function POST(req: Request) {
         storageGb,
         hostname: order.hostname ?? `fuchur-${order.id.slice(0, 6)}`,
         os: order.os_choice ?? "Ubuntu 24.04 LTS",
-        location: order.location_choice ?? "Jakarta (ID-JKT1)",
+        location: order.location_choice ?? "Purworejo (ID-PWR1)",
         amount: Number(order.amount),
         billingCycle: order.billing_cycle,
         stripeInvoiceId: tx.transaction_id ? `midtrans:${tx.transaction_id}` : null,

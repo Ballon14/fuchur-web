@@ -23,8 +23,8 @@ const FEATURES = [
   },
   {
     icon: Globe,
-    title: "Indonesia Tier-3 Datacenter",
-    description: "Server berlokasi langsung di Indonesia (Jakarta, Surabaya, Batam) untuk latensi ultra-rendah ke pengguna lokal.",
+    title: "Purworejo Datacenter",
+    description: "Seluruh server berlokasi khusus di Purworejo, Jawa Tengah untuk latensi ultra-rendah dan manajemen terpusat.",
     color: "from-cyan-500 to-blue-600",
     glow: "rgba(6,182,212,0.3)",
   },

@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     template: "%s | FuchurCloud",
   },
   description:
-    "Deploy lightning-fast VPS servers in Indonesia (Jakarta, Surabaya, Batam). NVMe SSD, 99.99% uptime, DDoS protection. Mulai Rp 99.000/bulan.",
+    "Deploy lightning-fast VPS servers in Purworejo, Indonesia. NVMe SSD, 99.99% uptime, DDoS protection. Mulai Rp 99.000/bulan.",
   keywords: [
     "VPS hosting",
     "cloud server",

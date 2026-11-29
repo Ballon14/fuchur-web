@@ -18,9 +18,7 @@ import {
 import { formatPrice } from "@/lib/utils";
 
 const INDONESIA_LOCATIONS = [
-  { name: "Jakarta (ID-JKT1)", ping: "5ms" },
-  { name: "Surabaya (ID-SUB1)", ping: "12ms" },
-  { name: "Batam (ID-BTH1)", ping: "14ms" },
+  { name: "Purworejo (ID-PWR1)", ping: "4ms" },
 ];
 
 const PLAN_DATA: Record<

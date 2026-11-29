@@ -58,24 +58,9 @@ export function AdminOverviewView({ servers, orders, tickets }: AdminOverviewVie
 
   const clusters = [
     {
-      name: "Jakarta (ID-JKT1)",
-      ping: "5ms",
-      count: servers.filter((s) => (s.location ?? "").includes("Jakarta")).length,
-    },
-    {
-      name: "Surabaya (ID-SUB1)",
-      ping: "12ms",
-      count: servers.filter((s) => (s.location ?? "").includes("Surabaya")).length,
-    },
-    {
-      name: "Batam (ID-BTH1)",
-      ping: "14ms",
-      count: servers.filter((s) => (s.location ?? "").includes("Batam")).length,
-    },
-    {
-      name: "Bandung (ID-BDO1)",
-      ping: "9ms",
-      count: servers.filter((s) => (s.location ?? "").includes("Bandung")).length,
+      name: "Purworejo (ID-PWR1)",
+      ping: "4ms",
+      count: servers.length,
     },
   ];
 
@@ -149,7 +134,7 @@ export function AdminOverviewView({ servers, orders, tickets }: AdminOverviewVie
       </div>
 
       {/* Datacenter health */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 gap-3">
         {clusters.map((c) => (
           <div
             key={c.name}
