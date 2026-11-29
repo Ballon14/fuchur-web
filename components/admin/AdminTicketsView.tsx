@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { LifeBuoy, Send, MessageSquare } from "lucide-react";
+import { LifeBuoy, Send, MessageSquare, Clock } from "lucide-react";
 import type { TicketMessageRow, TicketRow } from "@/types/database.types";
 import { cn, formatDate } from "@/lib/utils";
 
@@ -17,11 +17,17 @@ const CANNED_REPLIES = [
   "Tiket telah kami tandai selesai. Hubungi kami kembali jika butuh bantuan lanjutan!",
 ];
 
-export function AdminTicketsView({
-  tickets,
-  onTicketUpdated,
-  onNotice,
-}: AdminTicketsViewProps) {
+const STATUS_FILTERS = ["all", "open", "in_progress", "resolved", "closed"] as const;
+
+const TICKET_STATUS_STYLES: Record<string, string> = {
+  open: "bg-amber-500/15 text-amber-400 border-amber-500/25",
+  in_progress: "bg-blue-500/15 text-blue-400 border-blue-500/25",
+  waiting: "bg-violet-500/15 text-violet-400 border-violet-500/25",
+  resolved: "bg-emerald-500/15 text-emerald-400 border-emerald-500/25",
+  closed: "bg-white/[0.05] text-gray-400 border-white/[0.08]",
+};
+
+export function AdminTicketsView({ tickets, onTicketUpdated, onNotice }: AdminTicketsViewProps) {
   const [filter, setFilter] = useState<string>("all");
   const [selectedTicket, setSelectedTicket] = useState<TicketRow | null>(tickets[0] ?? null);
   const [messages, setMessages] = useState<Record<string, TicketMessageRow[]>>({});
@@ -62,7 +68,7 @@ export function AdminTicketsView({
         setMessages((prev) => ({ ...prev, [ticket.id]: msgData.messages ?? [] }));
       }
       setReplyText("");
-      onNotice(`Tiket "${ticket.title}" diperbarui & notifikasi terkirim ke customer.`);
+      onNotice(`Tiket "${ticket.title}" diperbarui & notifikasi dikirim ke customer.`);
     }
     setSending(false);
   };
@@ -72,93 +78,130 @@ export function AdminTicketsView({
 
   return (
     <div className="space-y-4">
+      {/* Filter pills */}
       <div className="flex flex-wrap gap-2">
-        {["all", "open", "in_progress", "resolved", "closed"].map((st) => (
-          <button
-            key={st}
-            onClick={() => setFilter(st)}
-            className={cn(
-              "px-3.5 py-1.5 rounded-xl text-xs font-medium capitalize transition-all cursor-pointer",
-              filter === st
-                ? "bg-cyan-600 text-white"
-                : "bg-white/[0.03] border border-white/[0.08] text-zinc-400 hover:text-white"
-            )}
-          >
-            {st.replace("_", " ")}
-          </button>
-        ))}
+        {STATUS_FILTERS.map((st) => {
+          const count = st === "all" ? tickets.length : tickets.filter((t) => t.status === st).length;
+          return (
+            <button
+              key={st}
+              onClick={() => setFilter(st)}
+              className={cn(
+                "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold capitalize cursor-pointer transition-all",
+                filter === st
+                  ? "bg-violet-600 text-white shadow-[0_0_12px_rgba(124,58,237,0.3)]"
+                  : "bg-[#1a2234] border border-white/[0.08] text-gray-400 hover:text-white hover:border-white/[0.14]"
+              )}
+            >
+              {st.replace("_", " ")}
+              <span
+                className={cn(
+                  "text-[10px] px-1.5 py-0.5 rounded-full font-bold",
+                  filter === st ? "bg-white/20 text-white" : "bg-white/[0.06] text-gray-500"
+                )}
+              >
+                {count}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-2xl bg-[#070d1a]/90 border border-white/[0.08] p-14 text-center">
-          <LifeBuoy size={32} className="text-cyan-400 mx-auto mb-3" />
-          <p className="text-white font-semibold text-sm">Belum ada tiket pada filter ini</p>
-          <p className="text-xs text-zinc-500 mt-1">Semua antrean support dalam kondisi bersih.</p>
+        <div className="rounded-2xl bg-[#111827] border border-white/[0.08] p-16 text-center">
+          <LifeBuoy size={36} className="text-gray-700 mx-auto mb-3" />
+          <p className="text-sm font-semibold text-gray-400">Tidak ada tiket pada filter ini</p>
+          <p className="text-xs text-gray-600 mt-1">Semua antrean support dalam kondisi bersih.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Left pane: Ticket list */}
-          <div className="lg:col-span-5 rounded-2xl bg-[#070d1a]/90 border border-white/[0.08] divide-y divide-white/[0.05] max-h-[560px] overflow-y-auto">
-            {filtered.map((t) => {
-              const isSelected = selectedTicket?.id === t.id;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => loadMessages(t)}
-                  className={cn(
-                    "w-full text-left p-4 transition-colors cursor-pointer",
-                    isSelected ? "bg-cyan-500/10 border-l-2 border-l-cyan-400" : "hover:bg-white/[0.02]"
-                  )}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="text-xs font-semibold text-white line-clamp-1">{t.title}</p>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/[0.06] text-cyan-300 capitalize shrink-0">
-                      {t.status.replace("_", " ")}
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-zinc-500 mt-1 capitalize">
-                    {t.category ?? "general"} · Priority {t.priority} · {formatDate(t.created_at)}
-                  </p>
-                </button>
-              );
-            })}
+          <div className="lg:col-span-5 rounded-2xl bg-[#111827] border border-white/[0.08] overflow-hidden">
+            <div className="px-4 py-3 border-b border-white/[0.07] bg-[#1a2234]">
+              <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
+                {filtered.length} Tiket
+              </h3>
+            </div>
+            <div className="divide-y divide-white/[0.05] max-h-[520px] overflow-y-auto">
+              {filtered.map((t) => {
+                const isSelected = selectedTicket?.id === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => loadMessages(t)}
+                    className={cn(
+                      "w-full text-left px-5 py-4 transition-colors cursor-pointer",
+                      isSelected
+                        ? "bg-violet-600/10 border-l-2 border-l-violet-500"
+                        : "hover:bg-white/[0.02] border-l-2 border-l-transparent"
+                    )}
+                  >
+                    <div className="flex items-start justify-between gap-2 mb-1.5">
+                      <p className="text-sm font-semibold text-white line-clamp-1">{t.title}</p>
+                      <span
+                        className={cn(
+                          "shrink-0 inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold capitalize border",
+                          TICKET_STATUS_STYLES[t.status] ?? "bg-white/[0.05] text-gray-400 border-white/[0.08]"
+                        )}
+                      >
+                        {t.status.replace("_", " ")}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 text-xs text-gray-500">
+                      <span className="capitalize">{t.category ?? "general"}</span>
+                      <span>·</span>
+                      <span className="capitalize">P{t.priority}</span>
+                      <span>·</span>
+                      <span className="flex items-center gap-0.5">
+                        <Clock size={10} /> {formatDate(t.created_at)}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Right pane: Conversation */}
-          <div className="lg:col-span-7 rounded-2xl bg-[#070d1a]/90 border border-white/[0.08] p-5 flex flex-col justify-between min-h-[460px]">
+          <div className="lg:col-span-7 rounded-2xl bg-[#111827] border border-white/[0.08] flex flex-col min-h-[480px]">
             {!selectedTicket ? (
-              <div className="flex-1 flex flex-col items-center justify-center text-zinc-500 text-xs">
-                <MessageSquare size={28} className="mb-2 text-zinc-700" />
-                Pilih tiket di sebelah kiri untuk membuka percakapan.
+              <div className="flex-1 flex flex-col items-center justify-center text-gray-600">
+                <MessageSquare size={36} className="mb-3 text-gray-700" />
+                <p className="text-sm">Pilih tiket di kiri untuk membuka percakapan</p>
               </div>
             ) : (
               <>
-                <div className="pb-4 border-b border-white/[0.06] flex flex-wrap items-center justify-between gap-3">
+                {/* Ticket meta header */}
+                <div className="px-6 py-4 border-b border-white/[0.07] bg-[#1a2234] rounded-t-2xl flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h3 className="text-sm font-bold text-white">{selectedTicket.title}</h3>
-                    <p className="text-[11px] text-zinc-500 capitalize">
+                    <p className="text-xs text-gray-500 capitalize mt-0.5">
                       {selectedTicket.category ?? "general"} · Priority {selectedTicket.priority}
                     </p>
                   </div>
                   <select
                     value={replyStatus}
                     onChange={(e) => setReplyStatus(e.target.value as TicketRow["status"])}
-                    className="bg-[#091223] border border-cyan-500/25 rounded-lg px-3 py-1.5 text-xs text-white outline-none"
+                    className="bg-[#111827] border border-white/[0.1] hover:border-white/[0.18] rounded-xl px-3 py-2 text-xs text-gray-300 outline-none cursor-pointer transition-colors"
                   >
                     {["open", "in_progress", "waiting", "resolved", "closed"].map((st) => (
                       <option key={st} value={st}>
-                        {st}
+                        {st.replace("_", " ")}
                       </option>
                     ))}
                   </select>
                 </div>
 
-                <div className="flex-1 py-4 space-y-3 max-h-64 overflow-y-auto">
+                {/* Messages thread */}
+                <div className="flex-1 px-6 py-4 space-y-3 max-h-72 overflow-y-auto">
                   {activeMsgs.length === 0 ? (
-                    <p className="text-xs text-zinc-500 text-center py-6">
-                      Klik tiket untuk memuat pesan atau kirim balasan di bawah.
-                    </p>
+                    <div className="text-center py-8">
+                      <MessageSquare size={24} className="mx-auto mb-2 text-gray-700" />
+                      <p className="text-xs text-gray-500">
+                        Klik tiket untuk memuat pesan atau kirim balasan di bawah.
+                      </p>
+                    </div>
                   ) : (
                     activeMsgs.map((m) => (
                       <div
@@ -166,32 +209,43 @@ export function AdminTicketsView({
                         className={cn(
                           "p-3.5 rounded-xl text-xs border",
                           m.is_staff
-                            ? "bg-cyan-500/10 border-cyan-500/25 ml-8"
-                            : "bg-white/[0.03] border-white/[0.06] mr-8"
+                            ? "bg-violet-500/10 border-violet-500/20 ml-8"
+                            : "bg-white/[0.03] border-white/[0.07] mr-8"
                         )}
                       >
-                        <div className="flex justify-between text-[10px] mb-1">
-                          <span className={m.is_staff ? "text-cyan-300 font-bold" : "text-zinc-400 font-semibold"}>
-                            {m.is_staff ? "STAFF ENGINEER" : "CUSTOMER"}
+                        <div className="flex justify-between items-center mb-1.5">
+                          <span
+                            className={cn(
+                              "text-[10px] font-bold uppercase tracking-wider",
+                              m.is_staff ? "text-violet-400" : "text-gray-400"
+                            )}
+                          >
+                            {m.is_staff ? "Staff Engineer" : "Customer"}
                           </span>
-                          <span className="text-zinc-600">{formatDate(m.created_at)}</span>
+                          <span className="text-[10px] text-gray-600">{formatDate(m.created_at)}</span>
                         </div>
-                        <p className="text-zinc-200 whitespace-pre-wrap">{m.content}</p>
+                        <p className="text-gray-200 leading-relaxed whitespace-pre-wrap">{m.content}</p>
                       </div>
                     ))
                   )}
                 </div>
 
-                <form onSubmit={handleSubmit} className="pt-3 border-t border-white/[0.06] space-y-2.5">
+                {/* Reply form */}
+                <form
+                  onSubmit={handleSubmit}
+                  className="px-6 py-4 border-t border-white/[0.07] space-y-3"
+                >
+                  {/* Quick reply templates */}
                   <div className="flex flex-wrap gap-1.5">
+                    <span className="text-[10px] text-gray-600 self-center mr-1">Template:</span>
                     {CANNED_REPLIES.map((preset, idx) => (
                       <button
                         key={idx}
                         type="button"
                         onClick={() => setReplyText(preset)}
-                        className="text-[10px] px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-cyan-500/15 border border-white/[0.06] text-zinc-400 hover:text-cyan-300 cursor-pointer transition-colors"
+                        className="text-[10px] px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-violet-500/15 border border-white/[0.07] hover:border-violet-500/25 text-gray-500 hover:text-violet-400 cursor-pointer transition-all"
                       >
-                        Template #{idx + 1}
+                        #{idx + 1}
                       </button>
                     ))}
                   </div>
@@ -200,15 +254,18 @@ export function AdminTicketsView({
                     value={replyText}
                     onChange={(e) => setReplyText(e.target.value)}
                     placeholder="Tulis balasan staff engineer..."
-                    className="w-full bg-white/[0.03] border border-white/[0.08] focus:border-cyan-500/50 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none resize-none"
+                    className="w-full bg-[#1a2234] border border-white/[0.1] focus:border-violet-500/50 focus:ring-1 focus:ring-violet-500/20 rounded-xl px-4 py-3 text-sm text-white placeholder:text-gray-500 outline-none resize-none transition-all"
                   />
-                  <button
-                    type="submit"
-                    disabled={sending}
-                    className="inline-flex items-center gap-1.5 bg-gradient-to-r from-cyan-600 to-emerald-600 text-white text-xs font-semibold px-4 py-2 rounded-xl cursor-pointer disabled:opacity-50"
-                  >
-                    <Send size={13} /> {sending ? "Mengirim..." : "Kirim & Update Status"}
-                  </button>
+                  <div className="flex justify-end">
+                    <button
+                      type="submit"
+                      disabled={sending}
+                      className="inline-flex items-center gap-2 bg-violet-600 hover:bg-violet-500 disabled:opacity-60 text-white text-sm font-semibold px-5 py-2.5 rounded-xl cursor-pointer transition-colors shadow-[0_0_16px_rgba(124,58,237,0.25)]"
+                    >
+                      <Send size={14} />
+                      {sending ? "Mengirim..." : "Kirim & Update Status"}
+                    </button>
+                  </div>
                 </form>
               </>
             )}

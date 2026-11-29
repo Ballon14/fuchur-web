@@ -1,55 +1,121 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { CreditCard, LifeBuoy, Server, ShieldCheck, Users } from "lucide-react";
+import {
+  TrendingUp,
+  Server,
+  Users,
+  LifeBuoy,
+  ArrowUpRight,
+} from "lucide-react";
 import { AdminGuardShell } from "@/components/admin/AdminGuardShell";
 import { AdminOverviewView } from "@/components/admin/AdminOverviewView";
 import { useAdminData } from "@/hooks/useAdminData";
-import { cn, formatPrice } from "@/lib/utils";
+import { formatPrice } from "@/lib/utils";
+import Link from "next/link";
+
+const KPI_CARDS = [
+  {
+    key: "revenue" as const,
+    icon: TrendingUp,
+    label: "Total Revenue",
+    sub: "Order aktif & proses",
+    color: "text-emerald-400",
+    iconBg: "bg-emerald-500/10 border-emerald-500/20",
+    accent: "border-l-emerald-500",
+    href: "/admin/orders",
+  },
+  {
+    key: "servers" as const,
+    icon: Server,
+    label: "Node VPS Aktif",
+    sub: "Dari seluruh instance",
+    color: "text-violet-400",
+    iconBg: "bg-violet-500/10 border-violet-500/20",
+    accent: "border-l-violet-500",
+    href: "/admin/servers",
+  },
+  {
+    key: "customers" as const,
+    icon: Users,
+    label: "Total Customer",
+    sub: "Akun terdaftar",
+    color: "text-indigo-400",
+    iconBg: "bg-indigo-500/10 border-indigo-500/20",
+    accent: "border-l-indigo-500",
+    href: "/admin/customers",
+  },
+  {
+    key: "tickets" as const,
+    icon: LifeBuoy,
+    label: "Open Tickets",
+    sub: "Open & in progress",
+    color: "text-amber-400",
+    iconBg: "bg-amber-500/10 border-amber-500/20",
+    accent: "border-l-amber-500",
+    href: "/admin/tickets",
+  },
+];
 
 export default function AdminOverviewPage() {
-  const { loading, forbidden, dbWarning, stats, servers, orders, tickets } = useAdminData();
+  const { loading, forbidden, dbWarning, stats, servers, orders, tickets } =
+    useAdminData();
+
+  const kpiValues: Record<string, string> = stats
+    ? {
+        revenue: formatPrice(stats.totalRevenue),
+        servers: `${stats.activeServers} / ${stats.totalServers}`,
+        customers: String(stats.totalCustomers),
+        tickets: String(stats.openTickets),
+      }
+    : { revenue: "—", servers: "—", customers: "—", tickets: "—" };
 
   return (
     <AdminGuardShell
       loading={loading}
       forbidden={forbidden}
       dbWarning={dbWarning}
-      title="Executive NOC"
-      subtitle="Ringkasan real-time revenue Rupiah, kesehatan node VPS, dan antrean support."
-      rightSlot={
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-[11px] font-mono text-emerald-300">
-          <ShieldCheck size={14} /> SYSTEMS NOMINAL
-        </div>
-      }
+      title="Executive Overview"
+      subtitle="Ringkasan real-time revenue IDR, kesehatan node VPS, dan antrean support."
     >
-      {stats && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {[
-            { icon: CreditCard, label: "Total Revenue (IDR)", value: formatPrice(stats.totalRevenue), accent: "border-emerald-500/25 text-emerald-400" },
-            { icon: Server, label: "Node VPS Aktif", value: `${stats.activeServers} / ${stats.totalServers}`, accent: "border-cyan-500/25 text-cyan-400" },
-            { icon: Users, label: "Customer Terdaftar", value: String(stats.totalCustomers), accent: "border-indigo-500/25 text-indigo-400" },
-            { icon: LifeBuoy, label: "Antrean Tiket Aktif", value: String(stats.openTickets), accent: "border-amber-500/25 text-amber-400" },
-          ].map(({ icon: Icon, label, value, accent }, idx) => (
-            <motion.div
-              key={label}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: idx * 0.05 }}
-              className={cn("rounded-2xl bg-[#070d1a]/90 border p-5 flex items-center justify-between", accent)}
-            >
-              <div>
-                <p className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">{label}</p>
-                <p className="text-2xl font-bold text-white mt-1.5">{value}</p>
+      {/* KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {KPI_CARDS.map(({ key, icon: Icon, label, sub, color, iconBg, accent, href }, idx) => (
+          <motion.div
+            key={key}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: idx * 0.06 }}
+          >
+            <Link href={href} className="block group">
+              <div
+                className={`relative rounded-2xl bg-[#111827] border border-white/[0.08] hover:border-white/[0.14] p-5 transition-all border-l-4 ${accent} shadow-sm`}
+              >
+                <div className="flex items-start justify-between mb-4">
+                  <div
+                    className={`w-10 h-10 rounded-xl border flex items-center justify-center ${iconBg}`}
+                  >
+                    <Icon size={20} className={color} />
+                  </div>
+                  <ArrowUpRight
+                    size={16}
+                    className="text-gray-600 group-hover:text-gray-400 transition-colors"
+                  />
+                </div>
+                <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-1">
+                  {label}
+                </p>
+                <p className={`text-2xl font-bold ${color} leading-tight`}>
+                  {kpiValues[key]}
+                </p>
+                <p className="text-xs text-gray-600 mt-1">{sub}</p>
               </div>
-              <div className="w-11 h-11 rounded-xl bg-white/[0.04] border border-white/[0.06] flex items-center justify-center">
-                <Icon size={20} />
-              </div>
-            </motion.div>
-          ))}
-        </div>
-      )}
+            </Link>
+          </motion.div>
+        ))}
+      </div>
 
+      {/* Charts & feeds */}
       <AdminOverviewView servers={servers} orders={orders} tickets={tickets} />
     </AdminGuardShell>
   );

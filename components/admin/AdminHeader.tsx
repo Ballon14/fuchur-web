@@ -16,6 +16,8 @@ import {
   ArrowLeftRight,
   LogOut,
   Megaphone,
+  Bell,
+  ChevronRight,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
@@ -23,13 +25,22 @@ import { useAuth } from "@/hooks/useAuth";
 import { BroadcastModal } from "@/components/admin/BroadcastModal";
 
 const MOBILE_ADMIN_NAV = [
-  { icon: LayoutDashboard, label: "Executive NOC", href: "/admin" },
-  { icon: Server, label: "All VPS Fleet", href: "/admin/servers" },
-  { icon: CreditCard, label: "Orders & Revenue", href: "/admin/orders" },
+  { icon: LayoutDashboard, label: "Overview", href: "/admin" },
+  { icon: Server, label: "VPS Fleet", href: "/admin/servers" },
+  { icon: CreditCard, label: "Orders", href: "/admin/orders" },
   { icon: LifeBuoy, label: "Ticket Desk", href: "/admin/tickets" },
-  { icon: Layers, label: "Pricing & Plans", href: "/admin/plans" },
-  { icon: Users, label: "Customers CRM", href: "/admin/customers" },
+  { icon: Layers, label: "Plans", href: "/admin/plans" },
+  { icon: Users, label: "Customers", href: "/admin/customers" },
 ];
+
+const BREADCRUMB_LABELS: Record<string, string> = {
+  "/admin": "Executive Overview",
+  "/admin/servers": "VPS Fleet",
+  "/admin/orders": "Orders & Revenue",
+  "/admin/tickets": "Ticket Desk",
+  "/admin/plans": "Pricing & Plans",
+  "/admin/customers": "Customers CRM",
+};
 
 export function AdminHeader() {
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -37,43 +48,57 @@ export function AdminHeader() {
   const pathname = usePathname();
   const { signOut } = useAuth();
 
+  const pageLabel = BREADCRUMB_LABELS[pathname] ?? "Admin Panel";
+
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-cyan-500/15 bg-[#030814]/85 backdrop-blur-xl px-4 sm:px-6 py-3.5">
+      <header className="sticky top-0 z-30 bg-[#0d1424]/90 backdrop-blur-xl border-b border-white/[0.07] px-4 sm:px-6 py-3">
         <div className="flex items-center justify-between gap-3">
+          {/* Left: mobile hamburger + breadcrumb */}
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
               aria-label="Open admin menu"
-              className="md:hidden p-2 rounded-xl glass border border-white/[0.08] text-zinc-400 hover:text-white"
+              className="md:hidden p-2 rounded-lg bg-white/[0.05] border border-white/[0.08] text-gray-400 hover:text-white transition-colors"
             >
               <Menu size={18} />
             </button>
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/25">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span className="text-[11px] font-mono font-semibold text-cyan-300">
-                NOC ONLINE · ADMIN MODE
-              </span>
-            </div>
+            {/* Breadcrumb */}
+            <nav className="hidden md:flex items-center gap-1.5 text-sm">
+              <span className="text-gray-500">Admin</span>
+              <ChevronRight size={14} className="text-gray-600" />
+              <span className="text-gray-200 font-medium">{pageLabel}</span>
+            </nav>
+            {/* Mobile title */}
+            <span className="md:hidden text-sm font-semibold text-white">{pageLabel}</span>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          {/* Right: actions */}
+          <div className="flex items-center gap-2">
+            {/* Live indicator */}
+            <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[11px] font-medium text-emerald-400">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              Systems Online
+            </div>
+
+            {/* Broadcast button */}
             <button
               type="button"
               onClick={() => setBroadcastOpen(true)}
-              className="flex items-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-600 to-emerald-600 text-white shadow-[0_0_20px_rgba(6,182,212,0.3)] hover:opacity-95 cursor-pointer transition-all"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white transition-colors cursor-pointer shadow-[0_0_16px_rgba(124,58,237,0.3)]"
             >
               <Megaphone size={14} />
-              <span className="hidden sm:inline">Broadcast Notifikasi</span>
+              <span className="hidden sm:inline">Broadcast</span>
             </button>
 
+            {/* Switch to customer view */}
             <Link
               href="/dashboard?view=customer"
-              className="flex items-center gap-2 text-xs font-medium px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] hover:border-indigo-500/40 text-zinc-300 hover:text-white transition-all"
+              className="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium px-3.5 py-2 rounded-xl bg-white/[0.05] border border-white/[0.08] hover:bg-white/[0.09] text-gray-300 hover:text-white transition-all"
             >
-              <ArrowLeftRight size={14} className="text-indigo-400" />
-              <span className="hidden sm:inline">Customer View</span>
+              <ArrowLeftRight size={13} className="text-indigo-400" />
+              Customer View
             </Link>
           </div>
         </div>
@@ -81,6 +106,7 @@ export function AdminHeader() {
 
       <BroadcastModal open={broadcastOpen} onClose={() => setBroadcastOpen(false)} />
 
+      {/* Mobile Drawer */}
       <AnimatePresence>
         {drawerOpen && (
           <motion.div
@@ -94,44 +120,87 @@ export function AdminHeader() {
               initial={{ x: -260 }}
               animate={{ x: 0 }}
               exit={{ x: -260 }}
+              transition={{ type: "spring", damping: 25, stiffness: 200 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-64 h-full bg-[#040914] border-r border-cyan-500/20 flex flex-col p-4"
+              className="w-64 h-full bg-[#0d1424] border-r border-white/[0.07] flex flex-col"
             >
-              <div className="flex items-center justify-between pb-4 mb-4 border-b border-white/[0.06]">
-                <div className="flex items-center gap-2">
-                  <ShieldCheck size={18} className="text-cyan-400" />
-                  <span className="font-bold text-white text-sm">FuchurOps</span>
+              {/* Header */}
+              <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.07]">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-600 to-indigo-600 flex items-center justify-center">
+                    <ShieldCheck size={15} className="text-white" />
+                  </div>
+                  <div>
+                    <span className="font-bold text-white text-sm">FuchurCloud</span>
+                    <p className="text-[10px] text-violet-400 uppercase tracking-widest">Admin</p>
+                  </div>
                 </div>
-                <button onClick={() => setDrawerOpen(false)} className="text-zinc-400 hover:text-white">
-                  <X size={18} />
+                <button
+                  onClick={() => setDrawerOpen(false)}
+                  className="p-1.5 rounded-lg text-gray-500 hover:text-white hover:bg-white/[0.05] transition-colors"
+                >
+                  <X size={16} />
                 </button>
               </div>
-              <nav className="flex-1 space-y-1">
+
+              {/* Nav items */}
+              <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
                 {MOBILE_ADMIN_NAV.map(({ icon: Icon, label, href }) => {
                   const active =
-                    href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
+                    href === "/admin"
+                      ? pathname === "/admin"
+                      : pathname.startsWith(href);
                   return (
                     <Link
                       key={href}
                       href={href}
                       onClick={() => setDrawerOpen(false)}
                       className={cn(
-                        "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium",
-                        active ? "bg-cyan-500/15 text-white" : "text-zinc-400 hover:text-white"
+                        "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all",
+                        active
+                          ? "bg-violet-600/15 text-white border border-violet-500/25"
+                          : "text-gray-400 hover:text-white hover:bg-white/[0.05]"
                       )}
                     >
-                      <Icon size={16} className={active ? "text-cyan-400" : "text-zinc-500"} />
+                      <div
+                        className={cn(
+                          "w-8 h-8 rounded-lg flex items-center justify-center",
+                          active ? "bg-violet-600/20" : "bg-white/[0.04]"
+                        )}
+                      >
+                        <Icon
+                          size={15}
+                          className={active ? "text-violet-400" : "text-gray-500"}
+                        />
+                      </div>
                       {label}
                     </Link>
                   );
                 })}
               </nav>
-              <button
-                onClick={signOut}
-                className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm text-rose-400 hover:bg-rose-500/10"
-              >
-                <LogOut size={16} /> Sign Out
-              </button>
+
+              {/* Footer actions */}
+              <div className="px-3 py-4 border-t border-white/[0.07] space-y-1">
+                <Link
+                  href="/dashboard?view=customer"
+                  onClick={() => setDrawerOpen(false)}
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-gray-400 hover:text-white hover:bg-white/[0.05]"
+                >
+                  <ArrowLeftRight size={15} className="text-indigo-400" /> Customer View
+                </Link>
+                <button
+                  onClick={() => { setDrawerOpen(false); setBroadcastOpen(true); }}
+                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-gray-400 hover:text-white hover:bg-white/[0.05]"
+                >
+                  <Bell size={15} className="text-violet-400" /> Broadcast Notifikasi
+                </button>
+                <button
+                  onClick={signOut}
+                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-rose-400 hover:bg-rose-500/10"
+                >
+                  <LogOut size={15} /> Sign Out
+                </button>
+              </div>
             </motion.aside>
           </motion.div>
         )}
