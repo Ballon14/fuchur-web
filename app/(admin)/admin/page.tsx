@@ -7,6 +7,8 @@ import {
   Users,
   LifeBuoy,
   ArrowUpRight,
+  Layers,
+  CreditCard,
 } from "lucide-react";
 import { AdminGuardShell } from "@/components/admin/AdminGuardShell";
 import { AdminOverviewView } from "@/components/admin/AdminOverviewView";
@@ -112,6 +114,28 @@ export default function AdminOverviewPage() {
               </div>
             </Link>
           </motion.div>
+        ))}
+      </div>
+
+      {/* Quick Actions */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {[
+          { icon: Server, label: "Kelola VPS Fleet", href: "/admin/servers", color: "text-violet-400" },
+          { icon: CreditCard, label: "Cek Orders & Revenue", href: "/admin/orders", color: "text-emerald-400" },
+          { icon: LifeBuoy, label: "Buka Ticket Desk", href: "/admin/tickets", color: "text-amber-400" },
+          { icon: Layers, label: "Edit & Tambah Plans", href: "/admin/plans", color: "text-indigo-400" },
+        ].map(({ icon: Icon, label, href, color }) => (
+          <Link
+            key={href}
+            href={href}
+            className="flex items-center justify-between px-4 py-3 rounded-xl bg-[#111827] border border-white/[0.08] hover:border-violet-500/35 hover:bg-[#1a2234] transition-all group"
+          >
+            <span className="flex items-center gap-2.5 text-xs font-semibold text-gray-200 group-hover:text-white">
+              <Icon size={15} className={color} />
+              {label}
+            </span>
+            <ArrowUpRight size={14} className="text-gray-600 group-hover:text-violet-400 transition-colors" />
+          </Link>
         ))}
       </div>
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import {
@@ -142,7 +142,31 @@ function CheckoutContent() {
   const planSlug = searchParams.get("plan") ?? "vps-pro";
   const billingParam = (searchParams.get("billing") as "monthly" | "yearly") ?? "monthly";
 
-  const plan = PLAN_DATA[planSlug] ?? PLAN_DATA["vps-pro"];
+  const fallbackPlan = PLAN_DATA[planSlug] ?? PLAN_DATA["vps-pro"];
+  const [livePlan, setLivePlan] = useState<typeof fallbackPlan | null>(null);
+
+  useEffect(() => {
+    fetch("/api/plans")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        const matched = data?.plans?.find((p: { slug: string }) => p.slug === planSlug);
+        if (matched) {
+          setLivePlan({
+            name: matched.name,
+            price_monthly: Number(matched.price_monthly),
+            price_yearly: Number(matched.price_yearly ?? matched.price_monthly * 10),
+            vcpu: matched.vcpu,
+            ram_gb: matched.ram_gb,
+            storage_gb: matched.storage_gb,
+            os_options: fallbackPlan.os_options,
+            locations: fallbackPlan.locations,
+          });
+        }
+      })
+      .catch(() => {});
+  }, [planSlug, fallbackPlan.os_options, fallbackPlan.locations]);
+
+  const plan = livePlan ?? fallbackPlan;
 
   const [billing, setBilling] = useState<"monthly" | "yearly">(
     billingParam === "yearly" ? "yearly" : "monthly"

@@ -62,13 +62,13 @@ export function Navbar() {
                     whileHover={{
                       scale: 1.03,
                       boxShadow: isAdmin
-                        ? "0 0 20px rgba(6,182,212,0.5)"
+                        ? "0 0 20px rgba(124,58,237,0.5)"
                         : "0 0 20px rgba(99,102,241,0.5)",
                     }}
                     whileTap={{ scale: 0.98 }}
                     className={`flex items-center gap-2 text-sm font-semibold text-white px-5 py-2 rounded-lg cursor-pointer transition-all ${
                       isAdmin
-                        ? "bg-gradient-to-r from-cyan-600 to-indigo-600"
+                        ? "bg-gradient-to-r from-violet-600 to-indigo-600"
                         : "bg-gradient-to-r from-indigo-600 to-violet-600"
                     }`}
                   >

@@ -126,13 +126,28 @@ export function PricingCards({ plans = STATIC_PLANS }: { plans?: Plan[] }) {
           </motion.div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div
+          className={`grid grid-cols-1 sm:grid-cols-2 gap-4 ${
+            plans.length <= 3 || plans.length === 6
+              ? "lg:grid-cols-3"
+              : plans.length === 4
+              ? "lg:grid-cols-4"
+              : "lg:grid-cols-5"
+          }`}
+        >
           {plans.map((plan, i) => {
             const price =
               billing === "yearly" && plan.price_yearly
                 ? plan.price_yearly / 12
                 : plan.price_monthly;
-            const features = PLAN_FEATURES[plan.slug] ?? [];
+            const features = PLAN_FEATURES[plan.slug] ?? [
+              `${plan.vcpu} vCPU core${plan.vcpu > 1 ? "s" : ""}`,
+              `${plan.ram_gb} GB RAM`,
+              `${plan.storage_gb} GB NVMe SSD`,
+              plan.bandwidth_tb ? `${plan.bandwidth_tb} TB Bandwidth` : "Unlimited Bandwidth",
+              "DDoS Protection",
+              "24/7 ticket support",
+            ];
 
             return (
               <motion.div
