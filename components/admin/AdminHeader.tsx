@@ -15,30 +15,33 @@ import {
   Users,
   ArrowLeftRight,
   LogOut,
+  Megaphone,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
+import { BroadcastModal } from "@/components/admin/BroadcastModal";
 
 const MOBILE_ADMIN_NAV = [
-  { icon: LayoutDashboard, label: "Admin Overview", tab: "overview" },
-  { icon: Server, label: "All VPS Servers", tab: "servers" },
+  { icon: LayoutDashboard, label: "Executive NOC", tab: "overview" },
+  { icon: Server, label: "All VPS Fleet", tab: "servers" },
   { icon: CreditCard, label: "Orders & Revenue", tab: "orders" },
   { icon: LifeBuoy, label: "Ticket Desk", tab: "tickets" },
-  { icon: Layers, label: "VPS Plans", tab: "plans" },
-  { icon: Users, label: "Customers", tab: "customers" },
+  { icon: Layers, label: "Pricing & Plans", tab: "plans" },
+  { icon: Users, label: "Customers CRM", tab: "customers" },
 ];
 
 export function AdminHeader() {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [broadcastOpen, setBroadcastOpen] = useState(false);
   const searchParams = useSearchParams();
   const currentTab = searchParams.get("tab") || "overview";
   const { signOut } = useAuth();
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-cyan-500/15 bg-[#040914]/85 backdrop-blur-xl px-4 sm:px-6 py-4">
-        <div className="flex items-center justify-between gap-4">
+      <header className="sticky top-0 z-30 border-b border-cyan-500/15 bg-[#030814]/85 backdrop-blur-xl px-4 sm:px-6 py-3.5">
+        <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -48,23 +51,36 @@ export function AdminHeader() {
             >
               <Menu size={18} />
             </button>
-            <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/25">
-              <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
-              <span className="text-xs font-mono font-semibold text-cyan-300">
-                ADMIN OPERATIONS MODE
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/25">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="text-[11px] font-mono font-semibold text-cyan-300">
+                NOC ONLINE · ADMIN MODE
               </span>
             </div>
           </div>
 
-          <Link
-            href="/dashboard?view=customer"
-            className="flex items-center gap-2 text-xs font-medium px-3.5 py-2 rounded-xl glass border border-white/[0.08] hover:border-indigo-500/40 text-zinc-300 hover:text-white transition-all"
-          >
-            <ArrowLeftRight size={14} className="text-indigo-400" />
-            <span className="hidden sm:inline">Switch to Customer View</span>
-          </Link>
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setBroadcastOpen(true)}
+              className="flex items-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-600 to-emerald-600 text-white shadow-[0_0_20px_rgba(6,182,212,0.3)] hover:opacity-95 cursor-pointer transition-all"
+            >
+              <Megaphone size={14} />
+              <span className="hidden sm:inline">Broadcast Notifikasi</span>
+            </button>
+
+            <Link
+              href="/dashboard?view=customer"
+              className="flex items-center gap-2 text-xs font-medium px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] hover:border-indigo-500/40 text-zinc-300 hover:text-white transition-all"
+            >
+              <ArrowLeftRight size={14} className="text-indigo-400" />
+              <span className="hidden sm:inline">Customer View</span>
+            </Link>
+          </div>
         </div>
       </header>
+
+      <BroadcastModal open={broadcastOpen} onClose={() => setBroadcastOpen(false)} />
 
       <AnimatePresence>
         {drawerOpen && (
@@ -85,7 +101,7 @@ export function AdminHeader() {
               <div className="flex items-center justify-between pb-4 mb-4 border-b border-white/[0.06]">
                 <div className="flex items-center gap-2">
                   <ShieldCheck size={18} className="text-cyan-400" />
-                  <span className="font-bold text-white text-sm">FuchurAdmin</span>
+                  <span className="font-bold text-white text-sm">FuchurOps</span>
                 </div>
                 <button onClick={() => setDrawerOpen(false)} className="text-zinc-400 hover:text-white">
                   <X size={18} />

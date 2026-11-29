@@ -9,6 +9,7 @@ const AdminPlanPatchSchema = z.object({
   is_active: z.boolean().optional(),
   is_featured: z.boolean().optional(),
   badge: z.string().max(24).nullable().optional(),
+  tagline: z.string().max(120).optional(),
 });
 
 export async function PATCH(
