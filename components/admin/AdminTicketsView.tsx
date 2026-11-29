@@ -90,7 +90,7 @@ export function AdminTicketsView({ tickets, onTicketUpdated, onNotice }: AdminTi
                 "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold capitalize cursor-pointer transition-all",
                 filter === st
                   ? "bg-violet-600 text-white shadow-[0_0_12px_rgba(124,58,237,0.3)]"
-                  : "bg-[#1a2234] border border-white/8 text-gray-400 hover:text-white hover:border-white/[0.14]"
+                  : "bg-[#1a2234] border border-white/8 text-gray-400 hover:text-white hover:border-white/14"
               )}
             >
               {st.replace("_", " ")}
@@ -183,7 +183,7 @@ export function AdminTicketsView({ tickets, onTicketUpdated, onNotice }: AdminTi
                   <select
                     value={replyStatus}
                     onChange={(e) => setReplyStatus(e.target.value as TicketRow["status"])}
-                    className="bg-[#111827] border border-white/10 hover:border-white/[0.18] rounded-xl px-3 py-2 text-xs text-gray-300 outline-none cursor-pointer transition-colors"
+                    className="bg-[#111827] border border-white/10 hover:border-white/18 rounded-xl px-3 py-2 text-xs text-gray-300 outline-none cursor-pointer transition-colors"
                   >
                     {["open", "in_progress", "waiting", "resolved", "closed"].map((st) => (
                       <option key={st} value={st}>

@@ -91,7 +91,7 @@ export default function AdminOverviewPage() {
           >
             <Link href={href} className="block group">
               <div
-                className={`relative rounded-2xl bg-[#111827] border border-white/8 hover:border-white/[0.14] p-5 transition-all border-l-4 ${accent} shadow-sm`}
+                className={`relative rounded-2xl bg-[#111827] border border-white/8 hover:border-white/14 p-5 transition-all border-l-4 ${accent} shadow-sm`}
               >
                 <div className="flex items-start justify-between mb-4">
                   <div

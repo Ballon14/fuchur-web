@@ -83,7 +83,7 @@ export default function AdminServersPage() {
               "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold capitalize cursor-pointer transition-all",
               statusFilter === st
                 ? "bg-violet-600 text-white shadow-[0_0_12px_rgba(124,58,237,0.3)]"
-                : "bg-[#1a2234] border border-white/8 text-gray-400 hover:text-white hover:border-white/[0.14]"
+                : "bg-[#1a2234] border border-white/8 text-gray-400 hover:text-white hover:border-white/14"
             )}
           >
             {st}
@@ -196,7 +196,7 @@ export default function AdminServersPage() {
                         onChange={(e) =>
                           handleServerStatusChange(srv.id, e.target.value as ServerRow["status"])
                         }
-                        className="bg-[#1a2234] border border-white/10 hover:border-white/[0.18] rounded-lg px-3 py-1.5 text-xs text-gray-300 outline-none cursor-pointer transition-colors"
+                        className="bg-[#1a2234] border border-white/10 hover:border-white/18 rounded-lg px-3 py-1.5 text-xs text-gray-300 outline-none cursor-pointer transition-colors"
                       >
                         {["running", "stopped", "provisioning", "suspended", "error", "terminated"].map(
                           (st) => (

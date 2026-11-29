@@ -91,7 +91,7 @@ export default function AdminCustomersPage() {
               "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-all",
               roleFilter === tab.key
                 ? "bg-violet-600 text-white shadow-[0_0_12px_rgba(124,58,237,0.3)]"
-                : "bg-[#1a2234] border border-white/8 text-gray-400 hover:text-white hover:border-white/[0.14]"
+                : "bg-[#1a2234] border border-white/8 text-gray-400 hover:text-white hover:border-white/14"
             )}
           >
             {tab.label}
