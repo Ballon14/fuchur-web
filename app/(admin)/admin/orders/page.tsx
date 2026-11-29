@@ -65,7 +65,7 @@ export default function AdminOrdersPage() {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Cari hostname atau status..."
-              className="w-64 bg-[#1a2234] border border-white/[0.1] focus:border-indigo-500/60 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder:text-gray-500 outline-none transition-all"
+              className="w-64 bg-[#1a2234] border border-white/10 focus:border-indigo-500/60 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder:text-gray-500 outline-none transition-all"
             />
           </div>
         </div>
@@ -81,14 +81,14 @@ export default function AdminOrdersPage() {
               "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold capitalize cursor-pointer transition-all",
               statusFilter === st
                 ? "bg-violet-600 text-white shadow-[0_0_12px_rgba(124,58,237,0.3)]"
-                : "bg-[#1a2234] border border-white/[0.08] text-gray-400 hover:text-white hover:border-white/[0.14]"
+                : "bg-[#1a2234] border border-white/8 text-gray-400 hover:text-white hover:border-white/[0.14]"
             )}
           >
             {st}
             <span
               className={cn(
                 "text-[10px] px-1.5 py-0.5 rounded-full font-bold",
-                statusFilter === st ? "bg-white/20 text-white" : "bg-white/[0.06] text-gray-500"
+                statusFilter === st ? "bg-white/20 text-white" : "bg-white/6 text-gray-500"
               )}
             >
               {countByStatus(st)}
@@ -98,9 +98,9 @@ export default function AdminOrdersPage() {
       </div>
 
       {/* Table */}
-      <div className="rounded-2xl border border-white/[0.08] overflow-hidden shadow-sm">
-        <table className="w-full min-w-[700px] text-left">
-          <thead className="bg-[#1a2234] border-b border-white/[0.08]">
+      <div className="rounded-2xl border border-white/8 overflow-hidden shadow-sm">
+        <table className="w-full min-w-175 text-left">
+          <thead className="bg-[#1a2234] border-b border-white/8">
             <tr>
               <th className="px-6 py-3.5 text-xs font-semibold text-gray-400 uppercase tracking-wider">Hostname</th>
               <th className="px-6 py-3.5 text-xs font-semibold text-gray-400 uppercase tracking-wider">Siklus</th>
@@ -110,7 +110,7 @@ export default function AdminOrdersPage() {
               <th className="px-6 py-3.5 text-xs font-semibold text-gray-400 uppercase tracking-wider text-right">Ubah Status</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/[0.05] bg-[#111827]">
+          <tbody className="divide-y divide-white/5 bg-[#111827]">
             {filteredOrders.length === 0 ? (
               <tr>
                 <td colSpan={6} className="px-6 py-16 text-center">
@@ -120,7 +120,7 @@ export default function AdminOrdersPage() {
               </tr>
             ) : (
               filteredOrders.map((ord) => (
-                <tr key={ord.id} className="hover:bg-white/[0.02] transition-colors">
+                <tr key={ord.id} className="hover:bg-white/2 transition-colors">
                   <td className="px-6 py-4">
                     <p className="text-sm font-semibold text-white">
                       {ord.hostname ?? ord.id.slice(0, 8)}
@@ -154,7 +154,7 @@ export default function AdminOrdersPage() {
                       onChange={(e) =>
                         handleOrderStatusChange(ord.id, e.target.value as OrderRow["status"])
                       }
-                      className="bg-[#1a2234] border border-white/[0.1] hover:border-white/[0.18] rounded-lg px-3 py-1.5 text-xs text-gray-300 outline-none cursor-pointer transition-colors"
+                      className="bg-[#1a2234] border border-white/10 hover:border-white/[0.18] rounded-lg px-3 py-1.5 text-xs text-gray-300 outline-none cursor-pointer transition-colors"
                     >
                       {["pending", "processing", "active", "suspended", "cancelled", "refunded"].map(
                         (st) => (

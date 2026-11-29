@@ -30,19 +30,19 @@ export function AdminGuardShell({
         {/* Skeleton header */}
         <div className="flex items-start justify-between">
           <div className="space-y-2">
-            <div className="h-7 w-48 rounded-lg bg-white/[0.06]" />
-            <div className="h-4 w-72 rounded-lg bg-white/[0.04]" />
+            <div className="h-7 w-48 rounded-lg bg-white/6" />
+            <div className="h-4 w-72 rounded-lg bg-white/4" />
           </div>
-          <div className="h-10 w-36 rounded-xl bg-white/[0.04]" />
+          <div className="h-10 w-36 rounded-xl bg-white/4" />
         </div>
         {/* Skeleton cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[1, 2, 3, 4].map((n) => (
-            <div key={n} className="h-28 rounded-2xl bg-white/[0.04]" />
+            <div key={n} className="h-28 rounded-2xl bg-white/4" />
           ))}
         </div>
         {/* Skeleton table */}
-        <div className="h-72 rounded-2xl bg-white/[0.04]" />
+        <div className="h-72 rounded-2xl bg-white/4" />
       </div>
     );
   }

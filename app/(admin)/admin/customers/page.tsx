@@ -71,7 +71,7 @@ export default function AdminCustomersPage() {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Cari nama, email, perusahaan..."
-            className="w-full bg-[#1a2234] border border-white/[0.1] focus:border-indigo-500/60 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder:text-gray-500 outline-none transition-all"
+            className="w-full bg-[#1a2234] border border-white/10 focus:border-indigo-500/60 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder:text-gray-500 outline-none transition-all"
           />
         </div>
       }
@@ -91,14 +91,14 @@ export default function AdminCustomersPage() {
               "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-all",
               roleFilter === tab.key
                 ? "bg-violet-600 text-white shadow-[0_0_12px_rgba(124,58,237,0.3)]"
-                : "bg-[#1a2234] border border-white/[0.08] text-gray-400 hover:text-white hover:border-white/[0.14]"
+                : "bg-[#1a2234] border border-white/8 text-gray-400 hover:text-white hover:border-white/[0.14]"
             )}
           >
             {tab.label}
             <span
               className={cn(
                 "text-[10px] px-1.5 py-0.5 rounded-full font-bold",
-                roleFilter === tab.key ? "bg-white/20 text-white" : "bg-white/[0.06] text-gray-500"
+                roleFilter === tab.key ? "bg-white/20 text-white" : "bg-white/6 text-gray-500"
               )}
             >
               {tab.count}
@@ -107,9 +107,9 @@ export default function AdminCustomersPage() {
         ))}
       </div>
 
-      <div className="rounded-2xl border border-white/[0.08] overflow-x-auto shadow-sm">
-        <table className="w-full min-w-[780px] text-left">
-          <thead className="bg-[#1a2234] border-b border-white/[0.08]">
+      <div className="rounded-2xl border border-white/8 overflow-x-auto shadow-sm">
+        <table className="w-full min-w-195 text-left">
+          <thead className="bg-[#1a2234] border-b border-white/8">
             <tr>
               <th className="px-6 py-3.5 text-xs font-semibold text-gray-400 uppercase tracking-wider">Customer</th>
               <th className="px-6 py-3.5 text-xs font-semibold text-gray-400 uppercase tracking-wider">Perusahaan</th>
@@ -119,7 +119,7 @@ export default function AdminCustomersPage() {
               <th className="px-6 py-3.5 text-xs font-semibold text-gray-400 uppercase tracking-wider text-right">Aksi</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/[0.05] bg-[#111827]">
+          <tbody className="divide-y divide-white/5 bg-[#111827]">
             {filteredProfiles.length === 0 ? (
               <tr>
                 <td colSpan={6} className="px-6 py-16 text-center">
@@ -143,7 +143,7 @@ export default function AdminCustomersPage() {
                 const initials = (prof.full_name || prof.email || "U").charAt(0).toUpperCase();
                 const isAdmin = prof.role === "admin";
                 return (
-                  <tr key={prof.id} className="hover:bg-white/[0.02] transition-colors">
+                  <tr key={prof.id} className="hover:bg-white/2 transition-colors">
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
                         {prof.avatar_url ? (
@@ -151,10 +151,10 @@ export default function AdminCustomersPage() {
                           <img
                             src={prof.avatar_url}
                             alt={prof.full_name ?? "Avatar"}
-                            className="w-9 h-9 rounded-xl object-cover border border-white/[0.1] shrink-0"
+                            className="w-9 h-9 rounded-xl object-cover border border-white/10 shrink-0"
                           />
                         ) : (
-                          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 flex items-center justify-center text-sm font-bold text-white shrink-0">
+                          <div className="w-9 h-9 rounded-xl bg-linear-to-br from-violet-600 to-indigo-600 flex items-center justify-center text-sm font-bold text-white shrink-0">
                             {initials}
                           </div>
                         )}
@@ -185,7 +185,7 @@ export default function AdminCustomersPage() {
                           "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase border",
                           isAdmin
                             ? "bg-violet-500/15 text-violet-300 border-violet-500/25"
-                            : "bg-white/[0.05] text-gray-400 border-white/[0.08]"
+                            : "bg-white/5 text-gray-400 border-white/8"
                         )}
                       >
                         {isAdmin ? <ShieldCheck size={11} /> : <User size={11} />}
@@ -199,7 +199,7 @@ export default function AdminCustomersPage() {
                           type="button"
                           onClick={() => setNotifTargetUserId(prof.id)}
                           title="Kirim Notifikasi"
-                          className="p-2 rounded-lg bg-white/[0.04] hover:bg-violet-500/15 text-gray-500 hover:text-violet-400 cursor-pointer transition-all border border-transparent hover:border-violet-500/25"
+                          className="p-2 rounded-lg bg-white/4 hover:bg-violet-500/15 text-gray-500 hover:text-violet-400 cursor-pointer transition-all border border-transparent hover:border-violet-500/25"
                         >
                           <Bell size={14} />
                         </button>

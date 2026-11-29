@@ -24,7 +24,7 @@ const TICKET_STATUS_STYLES: Record<string, string> = {
   in_progress: "bg-blue-500/15 text-blue-400 border-blue-500/25",
   waiting: "bg-violet-500/15 text-violet-400 border-violet-500/25",
   resolved: "bg-emerald-500/15 text-emerald-400 border-emerald-500/25",
-  closed: "bg-white/[0.05] text-gray-400 border-white/[0.08]",
+  closed: "bg-white/5 text-gray-400 border-white/8",
 };
 
 export function AdminTicketsView({ tickets, onTicketUpdated, onNotice }: AdminTicketsViewProps) {
@@ -90,14 +90,14 @@ export function AdminTicketsView({ tickets, onTicketUpdated, onNotice }: AdminTi
                 "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold capitalize cursor-pointer transition-all",
                 filter === st
                   ? "bg-violet-600 text-white shadow-[0_0_12px_rgba(124,58,237,0.3)]"
-                  : "bg-[#1a2234] border border-white/[0.08] text-gray-400 hover:text-white hover:border-white/[0.14]"
+                  : "bg-[#1a2234] border border-white/8 text-gray-400 hover:text-white hover:border-white/[0.14]"
               )}
             >
               {st.replace("_", " ")}
               <span
                 className={cn(
                   "text-[10px] px-1.5 py-0.5 rounded-full font-bold",
-                  filter === st ? "bg-white/20 text-white" : "bg-white/[0.06] text-gray-500"
+                  filter === st ? "bg-white/20 text-white" : "bg-white/6 text-gray-500"
                 )}
               >
                 {count}
@@ -108,7 +108,7 @@ export function AdminTicketsView({ tickets, onTicketUpdated, onNotice }: AdminTi
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-2xl bg-[#111827] border border-white/[0.08] p-16 text-center">
+        <div className="rounded-2xl bg-[#111827] border border-white/8 p-16 text-center">
           <LifeBuoy size={36} className="text-gray-700 mx-auto mb-3" />
           <p className="text-sm font-semibold text-gray-400">Tidak ada tiket pada filter ini</p>
           <p className="text-xs text-gray-600 mt-1">Semua antrean support dalam kondisi bersih.</p>
@@ -116,13 +116,13 @@ export function AdminTicketsView({ tickets, onTicketUpdated, onNotice }: AdminTi
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Left pane: Ticket list */}
-          <div className="lg:col-span-5 rounded-2xl bg-[#111827] border border-white/[0.08] overflow-hidden">
-            <div className="px-4 py-3 border-b border-white/[0.07] bg-[#1a2234]">
+          <div className="lg:col-span-5 rounded-2xl bg-[#111827] border border-white/8 overflow-hidden">
+            <div className="px-4 py-3 border-b border-white/7 bg-[#1a2234]">
               <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
                 {filtered.length} Tiket
               </h3>
             </div>
-            <div className="divide-y divide-white/[0.05] max-h-[520px] overflow-y-auto">
+            <div className="divide-y divide-white/5 max-h-130 overflow-y-auto">
               {filtered.map((t) => {
                 const isSelected = selectedTicket?.id === t.id;
                 return (
@@ -134,7 +134,7 @@ export function AdminTicketsView({ tickets, onTicketUpdated, onNotice }: AdminTi
                       "w-full text-left px-5 py-4 transition-colors cursor-pointer",
                       isSelected
                         ? "bg-violet-600/10 border-l-2 border-l-violet-500"
-                        : "hover:bg-white/[0.02] border-l-2 border-l-transparent"
+                        : "hover:bg-white/2 border-l-2 border-l-transparent"
                     )}
                   >
                     <div className="flex items-start justify-between gap-2 mb-1.5">
@@ -142,7 +142,7 @@ export function AdminTicketsView({ tickets, onTicketUpdated, onNotice }: AdminTi
                       <span
                         className={cn(
                           "shrink-0 inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold capitalize border",
-                          TICKET_STATUS_STYLES[t.status] ?? "bg-white/[0.05] text-gray-400 border-white/[0.08]"
+                          TICKET_STATUS_STYLES[t.status] ?? "bg-white/5 text-gray-400 border-white/8"
                         )}
                       >
                         {t.status.replace("_", " ")}
@@ -164,7 +164,7 @@ export function AdminTicketsView({ tickets, onTicketUpdated, onNotice }: AdminTi
           </div>
 
           {/* Right pane: Conversation */}
-          <div className="lg:col-span-7 rounded-2xl bg-[#111827] border border-white/[0.08] flex flex-col min-h-[480px]">
+          <div className="lg:col-span-7 rounded-2xl bg-[#111827] border border-white/8 flex flex-col min-h-120">
             {!selectedTicket ? (
               <div className="flex-1 flex flex-col items-center justify-center text-gray-600">
                 <MessageSquare size={36} className="mb-3 text-gray-700" />
@@ -173,7 +173,7 @@ export function AdminTicketsView({ tickets, onTicketUpdated, onNotice }: AdminTi
             ) : (
               <>
                 {/* Ticket meta header */}
-                <div className="px-6 py-4 border-b border-white/[0.07] bg-[#1a2234] rounded-t-2xl flex flex-wrap items-center justify-between gap-3">
+                <div className="px-6 py-4 border-b border-white/7 bg-[#1a2234] rounded-t-2xl flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h3 className="text-sm font-bold text-white">{selectedTicket.title}</h3>
                     <p className="text-xs text-gray-500 capitalize mt-0.5">
@@ -183,7 +183,7 @@ export function AdminTicketsView({ tickets, onTicketUpdated, onNotice }: AdminTi
                   <select
                     value={replyStatus}
                     onChange={(e) => setReplyStatus(e.target.value as TicketRow["status"])}
-                    className="bg-[#111827] border border-white/[0.1] hover:border-white/[0.18] rounded-xl px-3 py-2 text-xs text-gray-300 outline-none cursor-pointer transition-colors"
+                    className="bg-[#111827] border border-white/10 hover:border-white/[0.18] rounded-xl px-3 py-2 text-xs text-gray-300 outline-none cursor-pointer transition-colors"
                   >
                     {["open", "in_progress", "waiting", "resolved", "closed"].map((st) => (
                       <option key={st} value={st}>
@@ -210,7 +210,7 @@ export function AdminTicketsView({ tickets, onTicketUpdated, onNotice }: AdminTi
                           "p-3.5 rounded-xl text-xs border",
                           m.is_staff
                             ? "bg-violet-500/10 border-violet-500/20 ml-8"
-                            : "bg-white/[0.03] border-white/[0.07] mr-8"
+                            : "bg-white/3 border-white/7 mr-8"
                         )}
                       >
                         <div className="flex justify-between items-center mb-1.5">
@@ -233,7 +233,7 @@ export function AdminTicketsView({ tickets, onTicketUpdated, onNotice }: AdminTi
                 {/* Reply form */}
                 <form
                   onSubmit={handleSubmit}
-                  className="px-6 py-4 border-t border-white/[0.07] space-y-3"
+                  className="px-6 py-4 border-t border-white/7 space-y-3"
                 >
                   {/* Quick reply templates */}
                   <div className="flex flex-wrap gap-1.5">
@@ -243,7 +243,7 @@ export function AdminTicketsView({ tickets, onTicketUpdated, onNotice }: AdminTi
                         key={idx}
                         type="button"
                         onClick={() => setReplyText(preset)}
-                        className="text-[10px] px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-violet-500/15 border border-white/[0.07] hover:border-violet-500/25 text-gray-500 hover:text-violet-400 cursor-pointer transition-all"
+                        className="text-[10px] px-2.5 py-1 rounded-lg bg-white/4 hover:bg-violet-500/15 border border-white/7 hover:border-violet-500/25 text-gray-500 hover:text-violet-400 cursor-pointer transition-all"
                       >
                         #{idx + 1}
                       </button>
@@ -254,7 +254,7 @@ export function AdminTicketsView({ tickets, onTicketUpdated, onNotice }: AdminTi
                     value={replyText}
                     onChange={(e) => setReplyText(e.target.value)}
                     placeholder="Tulis balasan staff engineer..."
-                    className="w-full bg-[#1a2234] border border-white/[0.1] focus:border-violet-500/50 focus:ring-1 focus:ring-violet-500/20 rounded-xl px-4 py-3 text-sm text-white placeholder:text-gray-500 outline-none resize-none transition-all"
+                    className="w-full bg-[#1a2234] border border-white/10 focus:border-violet-500/50 focus:ring-1 focus:ring-violet-500/20 rounded-xl px-4 py-3 text-sm text-white placeholder:text-gray-500 outline-none resize-none transition-all"
                   />
                   <div className="flex justify-end">
                     <button

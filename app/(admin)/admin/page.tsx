@@ -91,7 +91,7 @@ export default function AdminOverviewPage() {
           >
             <Link href={href} className="block group">
               <div
-                className={`relative rounded-2xl bg-[#111827] border border-white/[0.08] hover:border-white/[0.14] p-5 transition-all border-l-4 ${accent} shadow-sm`}
+                className={`relative rounded-2xl bg-[#111827] border border-white/8 hover:border-white/[0.14] p-5 transition-all border-l-4 ${accent} shadow-sm`}
               >
                 <div className="flex items-start justify-between mb-4">
                   <div
@@ -128,7 +128,7 @@ export default function AdminOverviewPage() {
           <Link
             key={href}
             href={href}
-            className="flex items-center justify-between px-4 py-3 rounded-xl bg-[#111827] border border-white/[0.08] hover:border-violet-500/35 hover:bg-[#1a2234] transition-all group"
+            className="flex items-center justify-between px-4 py-3 rounded-xl bg-[#111827] border border-white/8 hover:border-violet-500/35 hover:bg-[#1a2234] transition-all group"
           >
             <span className="flex items-center gap-2.5 text-xs font-semibold text-gray-200 group-hover:text-white">
               <Icon size={15} className={color} />

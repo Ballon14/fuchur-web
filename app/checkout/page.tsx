@@ -249,7 +249,7 @@ function CheckoutContent() {
             className="md:col-span-3 space-y-5"
           >
             {/* Billing cycle */}
-            <div className="glass rounded-2xl border border-white/[0.08] p-5">
+            <div className="glass rounded-2xl border border-white/8 p-5">
               <h3 className="text-white font-semibold mb-4">Billing Cycle</h3>
               <div className="grid grid-cols-2 gap-3">
                 {(["monthly", "yearly"] as const).map((b) => (
@@ -260,7 +260,7 @@ function CheckoutContent() {
                     className={`relative p-4 rounded-xl border text-left transition-all cursor-pointer ${
                       billing === b
                         ? "border-indigo-500/50 bg-indigo-500/10"
-                        : "border-white/[0.08] glass hover:border-white/20"
+                        : "border-white/8 glass hover:border-white/20"
                     }`}
                   >
                     <p className="text-white font-medium capitalize">{b}</p>
@@ -282,7 +282,7 @@ function CheckoutContent() {
             </div>
 
             {/* OS Selection */}
-            <div className="glass rounded-2xl border border-white/[0.08] p-5">
+            <div className="glass rounded-2xl border border-white/8 p-5">
               <h3 className="text-white font-semibold mb-4 flex items-center gap-2">
                 <Server size={16} className="text-indigo-400" />
                 Operating System
@@ -296,7 +296,7 @@ function CheckoutContent() {
                     className={`flex items-center gap-3 p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
                       os === option
                         ? "border-indigo-500/40 bg-indigo-500/10 text-white"
-                        : "border-white/[0.06] glass hover:border-white/20 text-zinc-400"
+                        : "border-white/6 glass hover:border-white/20 text-zinc-400"
                     }`}
                   >
                     <div className={`w-2 h-2 rounded-full ${os === option ? "bg-indigo-400" : "bg-zinc-700"}`} />
@@ -307,7 +307,7 @@ function CheckoutContent() {
             </div>
 
             {/* Location */}
-            <div className="glass rounded-2xl border border-white/[0.08] p-5">
+            <div className="glass rounded-2xl border border-white/8 p-5">
               <h3 className="text-white font-semibold mb-4 flex items-center gap-2">
                 <Globe size={16} className="text-cyan-400" />
                 Datacenter Location
@@ -321,7 +321,7 @@ function CheckoutContent() {
                     className={`flex items-center justify-between p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
                       location === loc.name
                         ? "border-cyan-500/40 bg-cyan-500/10 text-white"
-                        : "border-white/[0.06] glass hover:border-white/20 text-zinc-400"
+                        : "border-white/6 glass hover:border-white/20 text-zinc-400"
                     }`}
                   >
                     <span className="text-sm">{loc.name}</span>
@@ -332,7 +332,7 @@ function CheckoutContent() {
             </div>
 
             {/* Hostname */}
-            <div className="glass rounded-2xl border border-white/[0.08] p-5">
+            <div className="glass rounded-2xl border border-white/8 p-5">
               <h3 className="text-white font-semibold mb-2 flex items-center gap-2">
                 <Server size={16} className="text-violet-400" />
                 Server Hostname
@@ -345,12 +345,12 @@ function CheckoutContent() {
                 value={hostname}
                 onChange={(e) => setHostname(e.target.value)}
                 placeholder="my-awesome-server"
-                className="w-full bg-white/[0.03] border border-white/[0.08] focus:border-indigo-500/50 rounded-xl px-4 py-3 text-sm text-white placeholder:text-zinc-600 outline-none transition-colors font-mono"
+                className="w-full bg-white/3 border border-white/8 focus:border-indigo-500/50 rounded-xl px-4 py-3 text-sm text-white placeholder:text-zinc-600 outline-none transition-colors font-mono"
               />
             </div>
 
             {/* Payment Gateway */}
-            <div className="glass rounded-2xl border border-white/[0.08] p-5">
+            <div className="glass rounded-2xl border border-white/8 p-5">
               <h3 className="text-white font-semibold mb-4">Metode Pembayaran</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button
@@ -359,7 +359,7 @@ function CheckoutContent() {
                   className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
                     gateway === "midtrans"
                       ? "border-indigo-500/60 bg-indigo-500/15"
-                      : "border-white/[0.08] bg-white/[0.02] hover:border-white/20"
+                      : "border-white/8 bg-white/2 hover:border-white/20"
                   }`}
                 >
                   <div className="flex items-center justify-between mb-1">
@@ -381,7 +381,7 @@ function CheckoutContent() {
                   className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
                     gateway === "stripe"
                       ? "border-indigo-500/60 bg-indigo-500/15"
-                      : "border-white/[0.08] bg-white/[0.02] hover:border-white/20"
+                      : "border-white/8 bg-white/2 hover:border-white/20"
                   }`}
                 >
                   <div className="flex items-center justify-between mb-1">
@@ -410,7 +410,7 @@ function CheckoutContent() {
             <div className="glass rounded-2xl border border-indigo-500/20 p-5 sticky top-24">
               <h3 className="text-white font-semibold mb-5">Order Summary</h3>
 
-              <div className="p-4 rounded-xl bg-gradient-to-br from-indigo-900/30 to-violet-900/20 border border-indigo-500/20 mb-5">
+              <div className="p-4 rounded-xl bg-linear-to-br from-indigo-900/30 to-violet-900/20 border border-indigo-500/20 mb-5">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-white font-bold text-lg">{plan.name} VPS</span>
                   <span className="text-xs text-indigo-400 uppercase font-semibold tracking-wider">
@@ -432,7 +432,7 @@ function CheckoutContent() {
                 </div>
               </div>
 
-              <div className="space-y-3 mb-5 pb-5 border-b border-white/[0.06]">
+              <div className="space-y-3 mb-5 pb-5 border-b border-white/6">
                 <div className="flex justify-between text-sm">
                   <span className="text-zinc-400">Harga per bulan</span>
                   <span className="text-white">{formatPrice(price)}/bln</span>
@@ -480,7 +480,7 @@ function CheckoutContent() {
                 disabled={loading}
                 whileHover={{ scale: 1.02, boxShadow: "0 0 25px rgba(99,102,241,0.5)" }}
                 whileTap={{ scale: 0.97 }}
-                className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-semibold py-3.5 rounded-xl cursor-pointer disabled:opacity-60 transition-all"
+                className="w-full flex items-center justify-center gap-2 bg-linear-to-r from-indigo-600 to-violet-600 text-white font-semibold py-3.5 rounded-xl cursor-pointer disabled:opacity-60 transition-all"
               >
                 {loading ? (
                   <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />

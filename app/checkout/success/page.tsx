@@ -114,8 +114,8 @@ function SuccessContent() {
           transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
           className={`w-20 h-20 rounded-2xl flex items-center justify-center mx-auto mb-6 ${
             isPaid
-              ? "bg-gradient-to-br from-emerald-500 to-cyan-500 shadow-[0_0_40px_rgba(16,185,129,0.5)]"
-              : "bg-gradient-to-br from-amber-500 to-orange-500 shadow-[0_0_40px_rgba(245,158,11,0.4)]"
+              ? "bg-linear-to-br from-emerald-500 to-cyan-500 shadow-[0_0_40px_rgba(16,185,129,0.5)]"
+              : "bg-linear-to-br from-amber-500 to-orange-500 shadow-[0_0_40px_rgba(245,158,11,0.4)]"
           }`}
         >
           {verifying ? (
@@ -168,7 +168,7 @@ function SuccessContent() {
         )}
 
         {orderId && (
-          <div className="glass rounded-xl border border-white/[0.06] p-4 mb-8 text-left space-y-2 text-xs font-mono">
+          <div className="glass rounded-xl border border-white/6 p-4 mb-8 text-left space-y-2 text-xs font-mono">
             <div className="flex justify-between">
               <span className="text-zinc-500">Order ID</span>
               <span className="text-zinc-300">{orderId.slice(0, 12)}...</span>
@@ -197,7 +197,7 @@ function SuccessContent() {
               <motion.button
                 whileHover={{ scale: 1.03, boxShadow: "0 0 25px rgba(99,102,241,0.5)" }}
                 whileTap={{ scale: 0.97 }}
-                className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-semibold py-3.5 rounded-xl cursor-pointer text-sm"
+                className="w-full flex items-center justify-center gap-2 bg-linear-to-r from-indigo-600 to-violet-600 text-white font-semibold py-3.5 rounded-xl cursor-pointer text-sm"
               >
                 <Terminal size={16} />
                 Open Server Console
@@ -209,7 +209,7 @@ function SuccessContent() {
               type="button"
               onClick={verifyMidtrans}
               disabled={verifying}
-              className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-semibold py-3.5 rounded-xl cursor-pointer text-sm disabled:opacity-60"
+              className="flex-1 flex items-center justify-center gap-2 bg-linear-to-r from-indigo-600 to-violet-600 text-white font-semibold py-3.5 rounded-xl cursor-pointer text-sm disabled:opacity-60"
             >
               <RefreshCw size={15} className={verifying ? "animate-spin" : ""} />
               {verifying ? "Mengecek..." : "Cek Status Pembayaran"}

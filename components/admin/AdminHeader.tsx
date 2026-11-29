@@ -51,7 +51,7 @@ export function AdminHeader() {
 
   return (
     <>
-      <header className="sticky top-0 z-30 bg-[#0d1424]/90 backdrop-blur-xl border-b border-white/[0.07] px-4 sm:px-6 py-3">
+      <header className="sticky top-0 z-30 bg-[#0d1424]/90 backdrop-blur-xl border-b border-white/7 px-4 sm:px-6 py-3">
         <div className="flex items-center justify-between gap-3">
           {/* Left: mobile hamburger + breadcrumb */}
           <div className="flex items-center gap-3">
@@ -59,7 +59,7 @@ export function AdminHeader() {
               type="button"
               onClick={() => setDrawerOpen(true)}
               aria-label="Open admin menu"
-              className="md:hidden p-2 rounded-lg bg-white/[0.05] border border-white/[0.08] text-gray-400 hover:text-white transition-colors"
+              className="md:hidden p-2 rounded-lg bg-white/5 border border-white/8 text-gray-400 hover:text-white transition-colors"
             >
               <Menu size={18} />
             </button>
@@ -112,12 +112,12 @@ export function AdminHeader() {
               exit={{ x: -260 }}
               transition={{ type: "spring", damping: 25, stiffness: 200 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-64 h-full bg-[#0d1424] border-r border-white/[0.07] flex flex-col"
+              className="w-64 h-full bg-[#0d1424] border-r border-white/7 flex flex-col"
             >
               {/* Header */}
-              <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.07]">
+              <div className="flex items-center justify-between px-5 py-4 border-b border-white/7">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-600 to-indigo-600 flex items-center justify-center">
+                  <div className="w-8 h-8 rounded-lg bg-linear-to-br from-violet-600 to-indigo-600 flex items-center justify-center">
                     <ShieldCheck size={15} className="text-white" />
                   </div>
                   <div>
@@ -127,7 +127,7 @@ export function AdminHeader() {
                 </div>
                 <button
                   onClick={() => setDrawerOpen(false)}
-                  className="p-1.5 rounded-lg text-gray-500 hover:text-white hover:bg-white/[0.05] transition-colors"
+                  className="p-1.5 rounded-lg text-gray-500 hover:text-white hover:bg-white/5 transition-colors"
                 >
                   <X size={16} />
                 </button>
@@ -149,13 +149,13 @@ export function AdminHeader() {
                         "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all",
                         active
                           ? "bg-violet-600/15 text-white border border-violet-500/25"
-                          : "text-gray-400 hover:text-white hover:bg-white/[0.05]"
+                          : "text-gray-400 hover:text-white hover:bg-white/5"
                       )}
                     >
                       <div
                         className={cn(
                           "w-8 h-8 rounded-lg flex items-center justify-center",
-                          active ? "bg-violet-600/20" : "bg-white/[0.04]"
+                          active ? "bg-violet-600/20" : "bg-white/4"
                         )}
                       >
                         <Icon
@@ -170,10 +170,10 @@ export function AdminHeader() {
               </nav>
 
               {/* Footer actions */}
-              <div className="px-3 py-4 border-t border-white/[0.07] space-y-1">
+              <div className="px-3 py-4 border-t border-white/7 space-y-1">
                 <button
                   onClick={() => { setDrawerOpen(false); setBroadcastOpen(true); }}
-                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-gray-400 hover:text-white hover:bg-white/[0.05]"
+                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-gray-400 hover:text-white hover:bg-white/5"
                 >
                   <Bell size={15} className="text-violet-400" /> Broadcast Notifikasi
                 </button>

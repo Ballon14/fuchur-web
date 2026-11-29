@@ -143,7 +143,7 @@ export function BroadcastModal({
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="Contoh: Jadwal Maintenance Cluster Singapore"
-                  className="w-full bg-white/[0.03] border border-white/10 focus:border-cyan-500/50 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none"
+                  className="w-full bg-white/3 border border-white/10 focus:border-cyan-500/50 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none"
                 />
               </div>
 
@@ -156,7 +156,7 @@ export function BroadcastModal({
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder="Tulis pengumuman atau informasi penting untuk customer..."
-                  className="w-full bg-white/[0.03] border border-white/10 focus:border-cyan-500/50 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none resize-none"
+                  className="w-full bg-white/3 border border-white/10 focus:border-cyan-500/50 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none resize-none"
                 />
               </div>
 
@@ -171,7 +171,7 @@ export function BroadcastModal({
                 <button
                   type="submit"
                   disabled={sending}
-                  className="inline-flex items-center gap-1.5 bg-gradient-to-r from-cyan-600 to-emerald-600 text-white text-xs font-semibold px-5 py-2 rounded-xl cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 bg-linear-to-r from-cyan-600 to-emerald-600 text-white text-xs font-semibold px-5 py-2 rounded-xl cursor-pointer disabled:opacity-50"
                 >
                   <Send size={13} /> {sending ? "Mengirim..." : "Kirim Notifikasi"}
                 </button>

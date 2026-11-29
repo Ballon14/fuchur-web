@@ -84,7 +84,7 @@ export function AdminOverviewView({ servers, orders, tickets }: AdminOverviewVie
       {/* Charts row */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Revenue Area Chart */}
-        <div className="lg:col-span-7 rounded-2xl bg-[#111827] border border-white/[0.08] p-6">
+        <div className="lg:col-span-7 rounded-2xl bg-[#111827] border border-white/8 p-6">
           <div className="flex items-center justify-between mb-6">
             <div>
               <h2 className="text-sm font-semibold text-white flex items-center gap-2">
@@ -124,7 +124,7 @@ export function AdminOverviewView({ servers, orders, tickets }: AdminOverviewVie
         </div>
 
         {/* Server Status Bar Chart */}
-        <div className="lg:col-span-5 rounded-2xl bg-[#111827] border border-white/[0.08] p-6">
+        <div className="lg:col-span-5 rounded-2xl bg-[#111827] border border-white/8 p-6">
           <div className="flex items-center justify-between mb-6">
             <div>
               <h2 className="text-sm font-semibold text-white flex items-center gap-2">
@@ -153,7 +153,7 @@ export function AdminOverviewView({ servers, orders, tickets }: AdminOverviewVie
         {clusters.map((c) => (
           <div
             key={c.name}
-            className="rounded-xl bg-[#111827] border border-white/[0.08] p-4 flex items-center justify-between"
+            className="rounded-xl bg-[#111827] border border-white/8 p-4 flex items-center justify-between"
           >
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center">
@@ -172,8 +172,8 @@ export function AdminOverviewView({ servers, orders, tickets }: AdminOverviewVie
       {/* Recent Orders & Tickets feeds */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Orders feed */}
-        <div className="rounded-2xl bg-[#111827] border border-white/[0.08] overflow-hidden">
-          <div className="flex items-center justify-between px-6 py-4 border-b border-white/[0.07]">
+        <div className="rounded-2xl bg-[#111827] border border-white/8 overflow-hidden">
+          <div className="flex items-center justify-between px-6 py-4 border-b border-white/7">
             <h2 className="text-sm font-semibold text-white flex items-center gap-2">
               <CreditCard size={15} className="text-emerald-400" />
               Transaksi Terbaru
@@ -185,7 +185,7 @@ export function AdminOverviewView({ servers, orders, tickets }: AdminOverviewVie
               Lihat Semua <ArrowUpRight size={12} />
             </Link>
           </div>
-          <div className="divide-y divide-white/[0.05]">
+          <div className="divide-y divide-white/5">
             {orders.length === 0 ? (
               <div className="px-6 py-10 text-center">
                 <CreditCard size={24} className="mx-auto mb-2 text-gray-700" />
@@ -193,7 +193,7 @@ export function AdminOverviewView({ servers, orders, tickets }: AdminOverviewVie
               </div>
             ) : (
               orders.slice(0, 5).map((o) => (
-                <div key={o.id} className="flex items-center justify-between px-6 py-3.5 hover:bg-white/[0.02] transition-colors">
+                <div key={o.id} className="flex items-center justify-between px-6 py-3.5 hover:bg-white/2 transition-colors">
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-white truncate">
                       {o.hostname ?? "VPS Order"}
@@ -213,8 +213,8 @@ export function AdminOverviewView({ servers, orders, tickets }: AdminOverviewVie
         </div>
 
         {/* Tickets feed */}
-        <div className="rounded-2xl bg-[#111827] border border-white/[0.08] overflow-hidden">
-          <div className="flex items-center justify-between px-6 py-4 border-b border-white/[0.07]">
+        <div className="rounded-2xl bg-[#111827] border border-white/8 overflow-hidden">
+          <div className="flex items-center justify-between px-6 py-4 border-b border-white/7">
             <h2 className="text-sm font-semibold text-white flex items-center gap-2">
               <LifeBuoy size={15} className="text-amber-400" />
               Antrean Tiket Support
@@ -226,7 +226,7 @@ export function AdminOverviewView({ servers, orders, tickets }: AdminOverviewVie
               Ticket Desk <ArrowUpRight size={12} />
             </Link>
           </div>
-          <div className="divide-y divide-white/[0.05]">
+          <div className="divide-y divide-white/5">
             {tickets.length === 0 ? (
               <div className="px-6 py-10 text-center">
                 <LifeBuoy size={24} className="mx-auto mb-2 text-gray-700" />
@@ -234,7 +234,7 @@ export function AdminOverviewView({ servers, orders, tickets }: AdminOverviewVie
               </div>
             ) : (
               tickets.slice(0, 5).map((t) => (
-                <div key={t.id} className="flex items-center justify-between px-6 py-3.5 hover:bg-white/[0.02] transition-colors">
+                <div key={t.id} className="flex items-center justify-between px-6 py-3.5 hover:bg-white/2 transition-colors">
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-white truncate">{t.title}</p>
                     <p className="text-xs text-gray-500 capitalize">
@@ -247,7 +247,7 @@ export function AdminOverviewView({ servers, orders, tickets }: AdminOverviewVie
                         ? "bg-amber-500/15 text-amber-400 border-amber-500/25"
                         : t.status === "in_progress"
                         ? "bg-blue-500/15 text-blue-400 border-blue-500/25"
-                        : "bg-white/[0.05] text-gray-400 border-white/[0.08]"
+                        : "bg-white/5 text-gray-400 border-white/8"
                     }`}
                   >
                     {t.status.replace("_", " ")}

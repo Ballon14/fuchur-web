@@ -223,7 +223,7 @@ export default function AdminPlansPage() {
                 "rounded-2xl border p-6 space-y-4 transition-all",
                 edit.is_featured
                   ? "bg-[#111827] border-violet-500/40 shadow-[0_0_30px_rgba(124,58,237,0.08)]"
-                  : "bg-[#111827] border-white/[0.08]"
+                  : "bg-[#111827] border-white/8"
               )}
             >
               {/* Plan header */}
@@ -234,7 +234,7 @@ export default function AdminPlansPage() {
                       "w-10 h-10 rounded-xl flex items-center justify-center shrink-0",
                       edit.is_featured
                         ? "bg-violet-500/15 border border-violet-500/25"
-                        : "bg-white/[0.05] border border-white/[0.08]"
+                        : "bg-white/5 border border-white/8"
                     )}
                   >
                     <Layers
@@ -269,7 +269,7 @@ export default function AdminPlansPage() {
                     <div
                       className={cn(
                         "w-9 h-5 rounded-full transition-colors",
-                        edit.is_active ? "bg-emerald-500" : "bg-white/[0.1]"
+                        edit.is_active ? "bg-emerald-500" : "bg-white/10"
                       )}
                     />
                     <div
@@ -294,7 +294,7 @@ export default function AdminPlansPage() {
                     <div
                       className={cn(
                         "w-9 h-5 rounded-full transition-colors",
-                        edit.is_featured ? "bg-violet-500" : "bg-white/[0.1]"
+                        edit.is_featured ? "bg-violet-500" : "bg-white/10"
                       )}
                     />
                     <div
@@ -320,7 +320,7 @@ export default function AdminPlansPage() {
                     type="text"
                     value={edit.name}
                     onChange={(e) => updateDraft(p.id, { name: e.target.value })}
-                    className="w-full bg-[#0d1424] border border-white/[0.1] focus:border-violet-500/60 rounded-xl px-3.5 py-2 text-sm text-white outline-none transition-all"
+                    className="w-full bg-[#0d1424] border border-white/10 focus:border-violet-500/60 rounded-xl px-3.5 py-2 text-sm text-white outline-none transition-all"
                   />
                 </div>
                 <div>
@@ -331,7 +331,7 @@ export default function AdminPlansPage() {
                     type="text"
                     value={edit.tagline}
                     onChange={(e) => updateDraft(p.id, { tagline: e.target.value })}
-                    className="w-full bg-[#0d1424] border border-white/[0.1] focus:border-violet-500/60 rounded-xl px-3.5 py-2 text-xs text-gray-200 outline-none transition-all"
+                    className="w-full bg-[#0d1424] border border-white/10 focus:border-violet-500/60 rounded-xl px-3.5 py-2 text-xs text-gray-200 outline-none transition-all"
                   />
                 </div>
               </div>
@@ -353,7 +353,7 @@ export default function AdminPlansPage() {
                       min="1"
                       value={edit[key]}
                       onChange={(e) => updateDraft(p.id, { [key]: e.target.value })}
-                      className="w-full bg-[#0d1424] border border-white/[0.1] focus:border-violet-500/60 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono outline-none"
+                      className="w-full bg-[#0d1424] border border-white/10 focus:border-violet-500/60 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono outline-none"
                     />
                   </div>
                 ))}
@@ -373,7 +373,7 @@ export default function AdminPlansPage() {
                       type="number"
                       value={edit.price_monthly}
                       onChange={(e) => updateDraft(p.id, { price_monthly: e.target.value })}
-                      className="w-full bg-[#0d1424] border border-white/[0.1] focus:border-violet-500/60 rounded-xl pl-8 pr-2.5 py-2 text-xs text-white font-mono outline-none"
+                      className="w-full bg-[#0d1424] border border-white/10 focus:border-violet-500/60 rounded-xl pl-8 pr-2.5 py-2 text-xs text-white font-mono outline-none"
                     />
                   </div>
                 </div>
@@ -389,7 +389,7 @@ export default function AdminPlansPage() {
                       type="number"
                       value={edit.price_yearly}
                       onChange={(e) => updateDraft(p.id, { price_yearly: e.target.value })}
-                      className="w-full bg-[#0d1424] border border-white/[0.1] focus:border-violet-500/60 rounded-xl pl-8 pr-2.5 py-2 text-xs text-white font-mono outline-none"
+                      className="w-full bg-[#0d1424] border border-white/10 focus:border-violet-500/60 rounded-xl pl-8 pr-2.5 py-2 text-xs text-white font-mono outline-none"
                     />
                   </div>
                 </div>
@@ -406,7 +406,7 @@ export default function AdminPlansPage() {
                     value={edit.badge}
                     placeholder="POPULAR"
                     onChange={(e) => updateDraft(p.id, { badge: e.target.value })}
-                    className="w-full bg-[#0d1424] border border-white/[0.1] focus:border-violet-500/60 rounded-xl px-3 py-2 text-xs text-white uppercase outline-none"
+                    className="w-full bg-[#0d1424] border border-white/10 focus:border-violet-500/60 rounded-xl px-3 py-2 text-xs text-white uppercase outline-none"
                   />
                 </div>
                 <div>
@@ -417,7 +417,7 @@ export default function AdminPlansPage() {
                     type="number"
                     value={edit.sort_order}
                     onChange={(e) => updateDraft(p.id, { sort_order: e.target.value })}
-                    className="w-full bg-[#0d1424] border border-white/[0.1] focus:border-violet-500/60 rounded-xl px-3 py-2 text-xs text-white font-mono outline-none"
+                    className="w-full bg-[#0d1424] border border-white/10 focus:border-violet-500/60 rounded-xl px-3 py-2 text-xs text-white font-mono outline-none"
                   />
                 </div>
               </div>
@@ -454,9 +454,9 @@ export default function AdminPlansPage() {
             setShowAddModal(true);
             setAddError(null);
           }}
-          className="rounded-2xl border-2 border-dashed border-white/[0.1] hover:border-violet-500/40 bg-transparent hover:bg-violet-500/5 p-6 flex flex-col items-center justify-center gap-3 text-gray-600 hover:text-violet-400 transition-all cursor-pointer min-h-[260px] group"
+          className="rounded-2xl border-2 border-dashed border-white/10 hover:border-violet-500/40 bg-transparent hover:bg-violet-500/5 p-6 flex flex-col items-center justify-center gap-3 text-gray-600 hover:text-violet-400 transition-all cursor-pointer min-h-65 group"
         >
-          <div className="w-12 h-12 rounded-xl bg-white/[0.04] group-hover:bg-violet-500/10 border border-dashed border-white/[0.1] group-hover:border-violet-500/30 flex items-center justify-center transition-all">
+          <div className="w-12 h-12 rounded-xl bg-white/4 group-hover:bg-violet-500/10 border border-dashed border-white/10 group-hover:border-violet-500/30 flex items-center justify-center transition-all">
             <Plus size={20} />
           </div>
           <div className="text-center">
@@ -476,9 +476,9 @@ export default function AdminPlansPage() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-2xl rounded-2xl bg-[#111827] border border-white/[0.1] shadow-[0_25px_70px_rgba(0,0,0,0.8)] overflow-hidden"
+            className="w-full max-w-2xl rounded-2xl bg-[#111827] border border-white/10 shadow-[0_25px_70px_rgba(0,0,0,0.8)] overflow-hidden"
           >
-            <div className="flex items-center justify-between px-6 py-4 border-b border-white/[0.08] bg-[#1a2234]">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-white/8 bg-[#1a2234]">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-500/25 flex items-center justify-center">
                   <Plus size={17} className="text-violet-400" />
@@ -490,7 +490,7 @@ export default function AdminPlansPage() {
               </div>
               <button
                 onClick={() => setShowAddModal(false)}
-                className="p-1.5 rounded-lg text-gray-500 hover:text-white hover:bg-white/[0.05] transition-colors"
+                className="p-1.5 rounded-lg text-gray-500 hover:text-white hover:bg-white/5 transition-colors"
               >
                 <X size={18} />
               </button>
@@ -522,7 +522,7 @@ export default function AdminPlansPage() {
                       setNewPlan((p) => ({ ...p, name, slug: autoSlug }));
                     }}
                     placeholder="Contoh: Business Pro"
-                    className="w-full bg-[#0d1424] border border-white/[0.1] focus:border-violet-500/60 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-gray-600 outline-none transition-all"
+                    className="w-full bg-[#0d1424] border border-white/10 focus:border-violet-500/60 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-gray-600 outline-none transition-all"
                   />
                 </div>
                 <div>
@@ -543,7 +543,7 @@ export default function AdminPlansPage() {
                         }))
                       }
                       placeholder="business-pro"
-                      className="w-full bg-[#0d1424] border border-white/[0.1] focus:border-violet-500/60 rounded-xl pl-9 pr-4 py-2.5 text-sm text-gray-300 font-mono placeholder:text-gray-700 outline-none transition-all"
+                      className="w-full bg-[#0d1424] border border-white/10 focus:border-violet-500/60 rounded-xl pl-9 pr-4 py-2.5 text-sm text-gray-300 font-mono placeholder:text-gray-700 outline-none transition-all"
                     />
                   </div>
                 </div>
@@ -556,7 +556,7 @@ export default function AdminPlansPage() {
                   value={newPlan.tagline}
                   onChange={(e) => setNewPlan((p) => ({ ...p, tagline: e.target.value }))}
                   placeholder="Deskripsi singkat paket"
-                  className="w-full bg-[#0d1424] border border-white/[0.1] focus:border-violet-500/60 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-gray-600 outline-none transition-all"
+                  className="w-full bg-[#0d1424] border border-white/10 focus:border-violet-500/60 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-gray-600 outline-none transition-all"
                 />
               </div>
 
@@ -576,7 +576,7 @@ export default function AdminPlansPage() {
                       value={newPlan.price_monthly}
                       onChange={(e) => setNewPlan((p) => ({ ...p, price_monthly: e.target.value }))}
                       placeholder="99000"
-                      className="w-full bg-[#0d1424] border border-white/[0.1] focus:border-violet-500/60 rounded-xl pl-8 pr-4 py-2.5 text-sm text-white font-mono placeholder:text-gray-600 outline-none transition-all"
+                      className="w-full bg-[#0d1424] border border-white/10 focus:border-violet-500/60 rounded-xl pl-8 pr-4 py-2.5 text-sm text-white font-mono placeholder:text-gray-600 outline-none transition-all"
                     />
                   </div>
                 </div>
@@ -593,7 +593,7 @@ export default function AdminPlansPage() {
                       value={newPlan.price_yearly}
                       onChange={(e) => setNewPlan((p) => ({ ...p, price_yearly: e.target.value }))}
                       placeholder="948000"
-                      className="w-full bg-[#0d1424] border border-white/[0.1] focus:border-violet-500/60 rounded-xl pl-8 pr-4 py-2.5 text-sm text-white font-mono placeholder:text-gray-600 outline-none transition-all"
+                      className="w-full bg-[#0d1424] border border-white/10 focus:border-violet-500/60 rounded-xl pl-8 pr-4 py-2.5 text-sm text-white font-mono placeholder:text-gray-600 outline-none transition-all"
                     />
                   </div>
                 </div>
@@ -616,7 +616,7 @@ export default function AdminPlansPage() {
                         value={newPlan[key as keyof NewPlanForm] as string}
                         onChange={(e) => setNewPlan((p) => ({ ...p, [key]: e.target.value }))}
                         placeholder={placeholder}
-                        className="w-full bg-[#0d1424] border border-white/[0.1] focus:border-violet-500/60 rounded-xl px-3 py-2.5 text-sm text-white font-mono placeholder:text-gray-700 outline-none transition-all"
+                        className="w-full bg-[#0d1424] border border-white/10 focus:border-violet-500/60 rounded-xl px-3 py-2.5 text-sm text-white font-mono placeholder:text-gray-700 outline-none transition-all"
                       />
                     </div>
                   ))}
@@ -635,7 +635,7 @@ export default function AdminPlansPage() {
                       setNewPlan((p) => ({ ...p, badge: e.target.value.toUpperCase() }))
                     }
                     placeholder="POPULAR / BEST VALUE"
-                    className="w-full bg-[#0d1424] border border-white/[0.1] focus:border-violet-500/60 rounded-xl px-4 py-2.5 text-sm text-white uppercase placeholder:text-gray-600 outline-none transition-all"
+                    className="w-full bg-[#0d1424] border border-white/10 focus:border-violet-500/60 rounded-xl px-4 py-2.5 text-sm text-white uppercase placeholder:text-gray-600 outline-none transition-all"
                   />
                 </div>
                 <div>
@@ -647,7 +647,7 @@ export default function AdminPlansPage() {
                     value={newPlan.sort_order}
                     onChange={(e) => setNewPlan((p) => ({ ...p, sort_order: e.target.value }))}
                     placeholder="99"
-                    className="w-full bg-[#0d1424] border border-white/[0.1] focus:border-violet-500/60 rounded-xl px-4 py-2.5 text-sm text-white font-mono outline-none transition-all"
+                    className="w-full bg-[#0d1424] border border-white/10 focus:border-violet-500/60 rounded-xl px-4 py-2.5 text-sm text-white font-mono outline-none transition-all"
                   />
                 </div>
               </div>
@@ -664,7 +664,7 @@ export default function AdminPlansPage() {
                     <div
                       className={cn(
                         "w-9 h-5 rounded-full transition-colors",
-                        newPlan.is_active ? "bg-emerald-500" : "bg-white/[0.1]"
+                        newPlan.is_active ? "bg-emerald-500" : "bg-white/10"
                       )}
                     />
                     <div
@@ -689,7 +689,7 @@ export default function AdminPlansPage() {
                     <div
                       className={cn(
                         "w-9 h-5 rounded-full transition-colors",
-                        newPlan.is_featured ? "bg-violet-500" : "bg-white/[0.1]"
+                        newPlan.is_featured ? "bg-violet-500" : "bg-white/10"
                       )}
                     />
                     <div
@@ -703,11 +703,11 @@ export default function AdminPlansPage() {
                 </label>
               </div>
 
-              <div className="flex justify-end gap-3 pt-2 border-t border-white/[0.07]">
+              <div className="flex justify-end gap-3 pt-2 border-t border-white/7">
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  className="px-5 py-2.5 rounded-xl text-sm text-gray-400 hover:text-white hover:bg-white/[0.05] transition-colors cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl text-sm text-gray-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
                 >
                   Batal
                 </button>
