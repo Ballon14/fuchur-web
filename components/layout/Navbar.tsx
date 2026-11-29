@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X, Zap, LayoutDashboard } from "lucide-react";
-import { Show, UserButton } from "@clerk/nextjs";
+import { Menu, X, Zap, LayoutDashboard, ShieldCheck } from "lucide-react";
+import { Show, UserButton, useAuth as useClerkAuth } from "@clerk/nextjs";
 
 const NAV_LINKS = [
   { label: "Features", href: "/features" },
@@ -15,6 +15,19 @@ const NAV_LINKS = [
 
 export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [adminFlag, setAdminFlag] = useState(false);
+  const { isSignedIn } = useClerkAuth();
+
+  useEffect(() => {
+    if (!isSignedIn) return;
+    fetch("/api/profile")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => setAdminFlag(Boolean(data?.isAdmin)))
+      .catch(() => {});
+  }, [isSignedIn]);
+
+  const isAdmin = Boolean(isSignedIn && adminFlag);
+  const consoleHref = isAdmin ? "/admin" : "/dashboard";
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50">
@@ -44,14 +57,23 @@ export function Navbar() {
 
             <div className="hidden md:flex items-center gap-3">
               <Show when="signed-in">
-                <Link href="/dashboard">
+                <Link href={consoleHref}>
                   <motion.button
-                    whileHover={{ scale: 1.03, boxShadow: "0 0 20px rgba(99,102,241,0.5)" }}
+                    whileHover={{
+                      scale: 1.03,
+                      boxShadow: isAdmin
+                        ? "0 0 20px rgba(6,182,212,0.5)"
+                        : "0 0 20px rgba(99,102,241,0.5)",
+                    }}
                     whileTap={{ scale: 0.98 }}
-                    className="flex items-center gap-2 text-sm font-semibold bg-gradient-to-r from-indigo-600 to-violet-600 text-white px-5 py-2 rounded-lg cursor-pointer transition-all"
+                    className={`flex items-center gap-2 text-sm font-semibold text-white px-5 py-2 rounded-lg cursor-pointer transition-all ${
+                      isAdmin
+                        ? "bg-gradient-to-r from-cyan-600 to-indigo-600"
+                        : "bg-gradient-to-r from-indigo-600 to-violet-600"
+                    }`}
                   >
-                    <LayoutDashboard size={15} />
-                    Console
+                    {isAdmin ? <ShieldCheck size={15} /> : <LayoutDashboard size={15} />}
+                    {isAdmin ? "Admin Console" : "Console"}
                   </motion.button>
                 </Link>
                 <UserButton />
@@ -108,9 +130,9 @@ export function Navbar() {
               ))}
               <div className="pt-3 border-t border-white/5 flex flex-col gap-2">
                 <Show when="signed-in">
-                  <Link href="/dashboard" onClick={() => setMobileOpen(false)}>
+                  <Link href={consoleHref} onClick={() => setMobileOpen(false)}>
                     <button className="w-full text-sm font-semibold bg-gradient-to-r from-indigo-600 to-violet-600 text-white px-4 py-2.5 rounded-lg cursor-pointer">
-                      Go to Dashboard
+                      {isAdmin ? "Open Admin Console" : "Go to Dashboard"}
                     </button>
                   </Link>
                 </Show>
