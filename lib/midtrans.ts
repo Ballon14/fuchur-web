@@ -76,12 +76,17 @@ export async function createMidtransSnapTransaction(
     body: JSON.stringify(payload),
   });
 
-  const data = await res.json();
+  const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.redirect_url) {
+    if (res.status === 401) {
+      throw new Error(
+        `Midtrans 401 Unauthorized (${isMidtransProduction() ? "Production" : "Sandbox"}): pastikan MIDTRANS_SERVER_KEY valid dan akun Midtrans sudah aktif.`
+      );
+    }
     const errMsg =
       Array.isArray(data.error_messages) && data.error_messages.length > 0
         ? data.error_messages.join(", ")
-        : data.status_message || "Failed to create Midtrans Snap transaction";
+        : data.error || data.status_message || `Midtrans Snap error (HTTP ${res.status})`;
     throw new Error(errMsg);
   }
 
