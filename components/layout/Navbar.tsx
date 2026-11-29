@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, Zap, LayoutDashboard } from "lucide-react";
-import { useAuth } from "@/hooks/useAuth";
+import { Show, UserButton } from "@clerk/nextjs";
 
 const NAV_LINKS = [
   { label: "Features", href: "/features" },
@@ -15,7 +15,6 @@ const NAV_LINKS = [
 
 export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { user, loading } = useAuth();
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50">
@@ -44,7 +43,7 @@ export function Navbar() {
             </nav>
 
             <div className="hidden md:flex items-center gap-3">
-              {!loading && user ? (
+              <Show when="signed-in">
                 <Link href="/dashboard">
                   <motion.button
                     whileHover={{ scale: 1.03, boxShadow: "0 0 20px rgba(99,102,241,0.5)" }}
@@ -55,25 +54,26 @@ export function Navbar() {
                     Console
                   </motion.button>
                 </Link>
-              ) : (
-                <>
-                  <Link
-                    href="/login"
-                    className="text-sm text-zinc-400 hover:text-white px-4 py-2 rounded-lg hover:bg-white/5 transition-all duration-200"
+                <UserButton />
+              </Show>
+
+              <Show when="signed-out">
+                <Link
+                  href="/login"
+                  className="text-sm text-zinc-400 hover:text-white px-4 py-2 rounded-lg hover:bg-white/5 transition-all duration-200"
+                >
+                  Sign In
+                </Link>
+                <Link href="/pricing">
+                  <motion.button
+                    whileHover={{ scale: 1.03, boxShadow: "0 0 20px rgba(99,102,241,0.5)" }}
+                    whileTap={{ scale: 0.98 }}
+                    className="text-sm font-semibold bg-gradient-to-r from-indigo-600 to-violet-600 text-white px-5 py-2 rounded-lg cursor-pointer transition-all"
                   >
-                    Sign In
-                  </Link>
-                  <Link href="/pricing">
-                    <motion.button
-                      whileHover={{ scale: 1.03, boxShadow: "0 0 20px rgba(99,102,241,0.5)" }}
-                      whileTap={{ scale: 0.98 }}
-                      className="text-sm font-semibold bg-gradient-to-r from-indigo-600 to-violet-600 text-white px-5 py-2 rounded-lg cursor-pointer transition-all"
-                    >
-                      Get Started
-                    </motion.button>
-                  </Link>
-                </>
-              )}
+                    Get Started
+                  </motion.button>
+                </Link>
+              </Show>
             </div>
 
             <button
@@ -107,26 +107,25 @@ export function Navbar() {
                 </Link>
               ))}
               <div className="pt-3 border-t border-white/5 flex flex-col gap-2">
-                {user ? (
+                <Show when="signed-in">
                   <Link href="/dashboard" onClick={() => setMobileOpen(false)}>
                     <button className="w-full text-sm font-semibold bg-gradient-to-r from-indigo-600 to-violet-600 text-white px-4 py-2.5 rounded-lg cursor-pointer">
                       Go to Dashboard
                     </button>
                   </Link>
-                ) : (
-                  <>
-                    <Link href="/login" onClick={() => setMobileOpen(false)}>
-                      <button className="w-full text-sm text-zinc-400 hover:text-white px-4 py-2.5 rounded-lg hover:bg-white/5 transition-all text-left cursor-pointer">
-                        Sign In
-                      </button>
-                    </Link>
-                    <Link href="/pricing" onClick={() => setMobileOpen(false)}>
-                      <button className="w-full text-sm font-semibold bg-gradient-to-r from-indigo-600 to-violet-600 text-white px-4 py-2.5 rounded-lg cursor-pointer">
-                        Get Started Free
-                      </button>
-                    </Link>
-                  </>
-                )}
+                </Show>
+                <Show when="signed-out">
+                  <Link href="/login" onClick={() => setMobileOpen(false)}>
+                    <button className="w-full text-sm text-zinc-400 hover:text-white px-4 py-2.5 rounded-lg hover:bg-white/5 transition-all text-left cursor-pointer">
+                      Sign In
+                    </button>
+                  </Link>
+                  <Link href="/pricing" onClick={() => setMobileOpen(false)}>
+                    <button className="w-full text-sm font-semibold bg-gradient-to-r from-indigo-600 to-violet-600 text-white px-4 py-2.5 rounded-lg cursor-pointer">
+                      Get Started Free
+                    </button>
+                  </Link>
+                </Show>
               </div>
             </div>
           </motion.div>

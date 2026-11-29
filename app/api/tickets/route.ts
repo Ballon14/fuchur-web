@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { auth } from "@clerk/nextjs/server";
 import { createClient } from "@/lib/supabase/server";
 
 const CreateTicketSchema = z.object({
@@ -11,22 +12,20 @@ const CreateTicketSchema = z.object({
 });
 
 export async function GET() {
+  const { userId } = await auth();
+  if (!userId) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const supabase = await createClient();
   if (!supabase) {
     return NextResponse.json({ error: "Supabase not configured" }, { status: 500 });
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
   const { data: tickets, error } = await supabase
     .from("tickets")
     .select("*")
-    .eq("user_id", user.id)
+    .eq("user_id", userId)
     .order("created_at", { ascending: false });
 
   if (error) {
@@ -37,6 +36,11 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  const { userId } = await auth();
+  if (!userId) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const body = await req.json();
   const parsed = CreateTicketSchema.safeParse(body);
   if (!parsed.success) {
@@ -51,19 +55,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Supabase not configured" }, { status: 500 });
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
   const { title, category, priority, message, serverId } = parsed.data;
 
   const { data: ticket, error: ticketErr } = await supabase
     .from("tickets")
     .insert({
-      user_id: user.id,
+      user_id: userId,
       server_id: serverId ?? null,
       title,
       category,
@@ -82,7 +79,7 @@ export async function POST(req: Request) {
 
   await supabase.from("ticket_messages").insert({
     ticket_id: ticket.id,
-    sender_id: user.id,
+    sender_id: userId,
     is_staff: false,
     content: message,
   });

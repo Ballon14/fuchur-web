@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Server, CreditCard, LifeBuoy, TrendingUp, ArrowUpRight, Plus } from "lucide-react";
 import Link from "next/link";
-import { createClient, getSupabaseEnv } from "@/lib/supabase/client";
 import type { ServerRow, OrderRow, TicketRow, InvoiceRow } from "@/types/database.types";
 import { ServerCard } from "@/components/dashboard/ServerCard";
 import { ActivityFeed, type ActivityItem } from "@/components/dashboard/ActivityFeed";
@@ -15,25 +14,21 @@ export default function DashboardPage() {
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [invoices, setInvoices] = useState<InvoiceRow[]>([]);
   const [tickets, setTickets] = useState<TicketRow[]>([]);
-  const [loading, setLoading] = useState(() => getSupabaseEnv().isConfigured);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const { isConfigured } = getSupabaseEnv();
-    if (!isConfigured) return;
-
-    const supabase = createClient();
-    Promise.all([
-      supabase.from("servers").select("*").order("created_at", { ascending: false }),
-      supabase.from("orders").select("*").order("created_at", { ascending: false }),
-      supabase.from("invoices").select("*").order("issued_at", { ascending: false }),
-      supabase.from("tickets").select("*").order("created_at", { ascending: false }),
-    ]).then(([srv, ord, inv, tkt]) => {
-      setServers(srv.data ?? []);
-      setOrders(ord.data ?? []);
-      setInvoices(inv.data ?? []);
-      setTickets(tkt.data ?? []);
-      setLoading(false);
-    });
+    fetch("/api/overview")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) {
+          setServers(data.servers ?? []);
+          setOrders(data.orders ?? []);
+          setInvoices(data.invoices ?? []);
+          setTickets(data.tickets ?? []);
+        }
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
   }, []);
 
   const activeServers = servers.filter((s) => s.status === "running").length;
@@ -131,7 +126,6 @@ export default function DashboardPage() {
         </Link>
       </div>
 
-      {/* Stat cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {statCards.map(({ icon: Icon, label, value, color, glow }, i) => (
           <motion.div

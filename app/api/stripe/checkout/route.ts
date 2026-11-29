@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { auth, currentUser } from "@clerk/nextjs/server";
 import { createClient } from "@/lib/supabase/server";
 import { getStripeClient } from "@/lib/stripe";
 import { STATIC_PLANS } from "@/lib/plans";
@@ -19,6 +20,14 @@ const CheckoutSchema = z.object({
 
 export async function POST(req: Request) {
   try {
+    const { userId } = await auth();
+    if (!userId) {
+      return NextResponse.json({ error: "Unauthorized", code: "AUTH_REQUIRED" }, { status: 401 });
+    }
+
+    const user = await currentUser();
+    const userEmail = user?.primaryEmailAddress?.emailAddress ?? null;
+
     const body = await req.json();
     const parsed = CheckoutSchema.safeParse(body);
     if (!parsed.success) {
@@ -34,15 +43,6 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Supabase is not configured" }, { status: 500 });
     }
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      return NextResponse.json({ error: "Unauthorized", code: "AUTH_REQUIRED" }, { status: 401 });
-    }
-
-    // Look up plan from DB first, fallback to static catalog
     const { data: dbPlan } = await supabase
       .from("plans")
       .select("*")
@@ -62,11 +62,10 @@ export async function POST(req: Request) {
     const amount = billingCycle === "yearly" ? priceYearly : priceMonthly;
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || new URL(req.url).origin;
 
-    // Create pending order in Supabase
     const { data: order, error: orderErr } = await supabase
       .from("orders")
       .insert({
-        user_id: user.id,
+        user_id: userId,
         plan_id: dbPlan?.id ?? null,
         status: "pending",
         billing_cycle: billingCycle,
@@ -88,11 +87,10 @@ export async function POST(req: Request) {
 
     const stripe = getStripeClient();
 
-    // If Stripe is configured, redirect to Stripe Checkout
     if (stripe) {
       const session = await stripe.checkout.sessions.create({
         mode: "subscription",
-        customer_email: user.email,
+        customer_email: userEmail ?? undefined,
         line_items: [
           {
             price_data: {
@@ -109,7 +107,7 @@ export async function POST(req: Request) {
         ],
         metadata: {
           orderId: order.id,
-          userId: user.id,
+          userId,
           planName,
           vcpu: String(vcpu),
           ramGb: String(ramGb),
@@ -132,11 +130,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ url: session.url, mode: "stripe" });
     }
 
-    // Sandbox / instant provisioning mode when Stripe keys are not yet configured
     const server = await provisionServerForOrder({
       supabase,
-      userId: user.id,
-      userEmail: user.email,
+      userId,
+      userEmail,
       orderId: order.id,
       planName,
       vcpu,

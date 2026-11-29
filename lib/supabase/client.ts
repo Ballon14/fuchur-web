@@ -1,4 +1,4 @@
-import { createBrowserClient } from "@supabase/ssr";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database.types";
 
 export function getSupabaseEnv() {
@@ -9,12 +9,16 @@ export function getSupabaseEnv() {
   return { url, key, isConfigured: Boolean(url && key) };
 }
 
-export function createClient() {
+export function createClient(getToken?: () => Promise<string | null>) {
   const { url, key } = getSupabaseEnv();
   if (!url || !key) {
     throw new Error(
       "Missing Supabase environment variables (NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY / NEXT_PUBLIC_SUPABASE_ANON_KEY)."
     );
   }
-  return createBrowserClient<Database>(url, key);
+
+  return createSupabaseClient<Database>(url, key, {
+    ...(getToken ? { accessToken: getToken } : {}),
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
 }

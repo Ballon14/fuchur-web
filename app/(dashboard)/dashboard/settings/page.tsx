@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { User, Building2, Phone, Save, CheckCircle2 } from "lucide-react";
-import { createClient, getSupabaseEnv } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 
 export default function SettingsPage() {
@@ -15,44 +14,34 @@ export default function SettingsPage() {
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
-    const { isConfigured } = getSupabaseEnv();
-    if (!isConfigured || !user) return;
-
-    const supabase = createClient();
-    supabase
-      .from("profiles")
-      .select("*")
-      .eq("id", user.id)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (data) {
-          setFullName(data.full_name ?? "");
-          setCompany(data.company ?? "");
-          setPhone(data.phone ?? "");
-        } else {
-          setFullName((user.user_metadata?.full_name as string | undefined) ?? "");
+    fetch("/api/profile")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.profile) {
+          setFullName(data.profile.full_name ?? "");
+          setCompany(data.profile.company ?? "");
+          setPhone(data.profile.phone ?? "");
         }
-      });
-  }, [user]);
+      })
+      .catch(() => {});
+  }, []);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
     setSaving(true);
     setSaved(false);
 
-    const supabase = createClient();
-    await supabase.from("profiles").upsert({
-      id: user.id,
-      full_name: fullName,
-      company,
-      phone,
-      updated_at: new Date().toISOString(),
+    const res = await fetch("/api/profile", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ full_name: fullName, company, phone }),
     });
 
     setSaving(false);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
+    if (res.ok) {
+      setSaved(true);
+      setTimeout(() => setSaved(false), 3000);
+    }
   };
 
   return (

@@ -173,7 +173,7 @@ function CheckoutContent() {
 
       if (res.status === 401) {
         const currentUrl = `/checkout?plan=${planSlug}&billing=${billing}`;
-        router.push(`/login?redirectTo=${encodeURIComponent(currentUrl)}`);
+        router.push(`/login?redirect_url=${encodeURIComponent(currentUrl)}`);
         return;
       }
 

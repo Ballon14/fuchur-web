@@ -1,43 +1,38 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { createClient, getSupabaseEnv } from "@/lib/supabase/client";
-import type { User } from "@supabase/supabase-js";
+import { useClerk, useUser } from "@clerk/nextjs";
+
+export interface AuthUserSummary {
+  id: string;
+  email: string;
+  fullName: string;
+  imageUrl?: string;
+}
 
 export function useAuth() {
-  const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(() => getSupabaseEnv().isConfigured);
+  const { user, isLoaded } = useUser();
+  const { signOut: clerkSignOut } = useClerk();
 
-  useEffect(() => {
-    const { isConfigured } = getSupabaseEnv();
-    if (!isConfigured) return;
-
-    const supabase = createClient();
-    supabase.auth.getUser().then(({ data }) => {
-      setUser(data.user ?? null);
-      setLoading(false);
-    });
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-      setLoading(false);
-    });
-
-    return () => subscription.unsubscribe();
-  }, []);
+  const mappedUser: AuthUserSummary | null = user
+    ? {
+        id: user.id,
+        email: user.primaryEmailAddress?.emailAddress ?? "",
+        fullName:
+          user.fullName ||
+          user.firstName ||
+          user.primaryEmailAddress?.emailAddress?.split("@")[0] ||
+          "Cloud User",
+        imageUrl: user.imageUrl,
+      }
+    : null;
 
   const signOut = async () => {
-    const { isConfigured } = getSupabaseEnv();
-    if (!isConfigured) return;
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    router.push("/login");
-    router.refresh();
+    await clerkSignOut({ redirectUrl: "/login" });
   };
 
-  return { user, loading, signOut };
+  return {
+    user: mappedUser,
+    loading: !isLoaded,
+    signOut,
+  };
 }

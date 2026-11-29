@@ -4,28 +4,25 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { CreditCard, Download, Plus, ArrowUpRight, CheckCircle2 } from "lucide-react";
 import Link from "next/link";
-import { createClient, getSupabaseEnv } from "@/lib/supabase/client";
 import type { InvoiceRow, OrderRow } from "@/types/database.types";
 import { formatDate, formatPrice } from "@/lib/utils";
 
 export default function BillingPage() {
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [invoices, setInvoices] = useState<InvoiceRow[]>([]);
-  const [loading, setLoading] = useState(() => getSupabaseEnv().isConfigured);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const { isConfigured } = getSupabaseEnv();
-    if (!isConfigured) return;
-
-    const supabase = createClient();
-    Promise.all([
-      supabase.from("orders").select("*").order("created_at", { ascending: false }),
-      supabase.from("invoices").select("*").order("issued_at", { ascending: false }),
-    ]).then(([ord, inv]) => {
-      setOrders(ord.data ?? []);
-      setInvoices(inv.data ?? []);
-      setLoading(false);
-    });
+    fetch("/api/billing")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) {
+          setOrders(data.orders ?? []);
+          setInvoices(data.invoices ?? []);
+        }
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
   }, []);
 
   const activeOrders = orders.filter((o) => o.status === "active");
@@ -49,7 +46,6 @@ export default function BillingPage() {
         </Link>
       </div>
 
-      {/* Subscriptions */}
       {loading ? (
         <div className="glass rounded-2xl border border-white/[0.08] h-32 animate-pulse" />
       ) : activeOrders.length === 0 ? (
@@ -116,7 +112,6 @@ export default function BillingPage() {
         </div>
       )}
 
-      {/* Invoices */}
       <div>
         <h2 className="text-lg font-semibold text-white mb-4">Invoices</h2>
         <div className="glass rounded-2xl border border-white/[0.08] overflow-x-auto">

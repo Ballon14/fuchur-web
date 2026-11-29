@@ -7,6 +7,7 @@ import {
   LayoutDashboard, Server, CreditCard, LifeBuoy, Settings,
   Zap, LogOut, ChevronRight,
 } from "lucide-react";
+import { UserButton } from "@clerk/nextjs";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -22,12 +23,8 @@ export function DashboardSidebar() {
   const pathname = usePathname();
   const { user, signOut } = useAuth();
 
-  const displayName =
-    (user?.user_metadata?.full_name as string | undefined) ||
-    user?.email?.split("@")[0] ||
-    "Cloud User";
+  const displayName = user?.fullName || "Cloud User";
   const displayEmail = user?.email || "Account";
-  const initial = displayName.charAt(0).toUpperCase();
 
   return (
     <aside className="fixed left-0 top-0 bottom-0 w-64 hidden md:flex flex-col border-r border-white/[0.06] bg-[#060b14] z-40">
@@ -72,9 +69,7 @@ export function DashboardSidebar() {
 
       <div className="p-3 border-t border-white/[0.06]">
         <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl glass border border-white/[0.06]">
-          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-xs font-bold text-white shrink-0">
-            {initial}
-          </div>
+          <UserButton />
           <div className="flex-1 min-w-0">
             <p className="text-sm font-medium text-white truncate">{displayName}</p>
             <p className="text-xs text-zinc-600 truncate">{displayEmail}</p>

@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSession } from "@clerk/nextjs";
 import { createClient, getSupabaseEnv } from "@/lib/supabase/client";
 import type { ServerMetricRow } from "@/types/database.types";
 
 export function useServerMetrics(serverId: string, isRunning = true) {
+  const { session } = useSession();
   const [metrics, setMetrics] = useState<ServerMetricRow[]>([]);
   const [loading, setLoading] = useState(
     () => Boolean(serverId && getSupabaseEnv().isConfigured)
@@ -14,7 +16,7 @@ export function useServerMetrics(serverId: string, isRunning = true) {
     const { isConfigured } = getSupabaseEnv();
     if (!isConfigured || !serverId) return;
 
-    const supabase = createClient();
+    const supabase = createClient(async () => (await session?.getToken()) ?? null);
     let mounted = true;
 
     supabase
@@ -49,9 +51,8 @@ export function useServerMetrics(serverId: string, isRunning = true) {
       mounted = false;
       supabase.removeChannel(channel);
     };
-  }, [serverId]);
+  }, [serverId, session]);
 
-  // Smooth live telemetry tick while viewing a running instance
   useEffect(() => {
     if (!isRunning || loading) return;
     const interval = setInterval(() => {

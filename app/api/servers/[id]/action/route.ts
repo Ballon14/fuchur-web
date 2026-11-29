@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { auth } from "@clerk/nextjs/server";
 import { createClient } from "@/lib/supabase/server";
 
 const ActionSchema = z.object({
@@ -11,6 +12,11 @@ export async function POST(
   req: Request,
   context: { params: Promise<{ id: string }> }
 ) {
+  const { userId } = await auth();
+  if (!userId) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const { id } = await context.params;
   const body = await req.json();
   const parsed = ActionSchema.safeParse(body);
@@ -22,13 +28,6 @@ export async function POST(
   const supabase = await createClient();
   if (!supabase) {
     return NextResponse.json({ error: "Supabase not configured" }, { status: 500 });
-  }
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const { action, os } = parsed.data;
@@ -51,7 +50,7 @@ export async function POST(
     .from("servers")
     .update(updatePayload)
     .eq("id", id)
-    .eq("user_id", user.id)
+    .eq("user_id", userId)
     .select("*")
     .single();
 
