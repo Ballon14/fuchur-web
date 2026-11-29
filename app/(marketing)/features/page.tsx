@@ -6,7 +6,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Features — Next-Gen Cloud VPS Architecture",
   description:
-    "Explore FuchurCloud enterprise NVMe SSDs, 100Gbps DDoS mitigation, 170+ datacenters, and real-time server telemetry.",
+    "Explore FuchurCloud enterprise NVMe SSDs, 100Gbps DDoS mitigation, Tier-3 Indonesia datacenters, and real-time server telemetry.",
 };
 
 export default function FeaturesPage() {

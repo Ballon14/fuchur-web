@@ -58,24 +58,24 @@ export function AdminOverviewView({ servers, orders, tickets }: AdminOverviewVie
 
   const clusters = [
     {
-      name: "Singapore",
+      name: "Jakarta (ID-JKT1)",
+      ping: "5ms",
+      count: servers.filter((s) => (s.location ?? "").includes("Jakarta")).length,
+    },
+    {
+      name: "Surabaya (ID-SUB1)",
       ping: "12ms",
-      count: servers.filter((s) => (s.location ?? "").includes("Singapore")).length,
+      count: servers.filter((s) => (s.location ?? "").includes("Surabaya")).length,
     },
     {
-      name: "Frankfurt",
-      ping: "36ms",
-      count: servers.filter((s) => (s.location ?? "").includes("Germany")).length,
+      name: "Batam (ID-BTH1)",
+      ping: "14ms",
+      count: servers.filter((s) => (s.location ?? "").includes("Batam")).length,
     },
     {
-      name: "Tokyo",
-      ping: "28ms",
-      count: servers.filter((s) => (s.location ?? "").includes("Tokyo")).length,
-    },
-    {
-      name: "New York",
-      ping: "48ms",
-      count: servers.filter((s) => (s.location ?? "").includes("New York")).length,
+      name: "Bandung (ID-BDO1)",
+      ping: "9ms",
+      count: servers.filter((s) => (s.location ?? "").includes("Bandung")).length,
     },
   ];
 

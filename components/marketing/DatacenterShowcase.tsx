@@ -8,7 +8,7 @@ interface Datacenter {
   id: string;
   city: string;
   country: string;
-  region: "APAC" | "Europe" | "Americas";
+  region: "Jawa" | "Sumatera" | "Bali & Timur";
   pingMs: number;
   uptime: string;
   x: number;
@@ -16,18 +16,16 @@ interface Datacenter {
 }
 
 const DATACENTERS: Datacenter[] = [
-  { id: "sg", city: "Singapore", country: "SG", region: "APAC", pingMs: 12, uptime: "99.99%", x: 76, y: 60 },
-  { id: "tyo", city: "Tokyo", country: "JP", region: "APAC", pingMs: 28, uptime: "99.99%", x: 84, y: 40 },
-  { id: "syd", city: "Sydney", country: "AU", region: "APAC", pingMs: 44, uptime: "99.98%", x: 86, y: 78 },
-  { id: "fra", city: "Frankfurt", country: "DE", region: "Europe", pingMs: 36, uptime: "99.99%", x: 52, y: 34 },
-  { id: "lhr", city: "London", country: "UK", region: "Europe", pingMs: 39, uptime: "99.99%", x: 47, y: 31 },
-  { id: "ams", city: "Amsterdam", country: "NL", region: "Europe", pingMs: 35, uptime: "99.99%", x: 50, y: 32 },
-  { id: "nyc", city: "New York", country: "US", region: "Americas", pingMs: 48, uptime: "99.99%", x: 28, y: 38 },
-  { id: "lax", city: "Los Angeles", country: "US", region: "Americas", pingMs: 56, uptime: "99.99%", x: 16, y: 42 },
+  { id: "jkt", city: "Jakarta (ID-JKT1)", country: "ID", region: "Jawa", pingMs: 5, uptime: "99.99%", x: 34, y: 66 },
+  { id: "bdo", city: "Bandung (ID-BDO1)", country: "ID", region: "Jawa", pingMs: 9, uptime: "99.99%", x: 39, y: 71 },
+  { id: "sub", city: "Surabaya (ID-SUB1)", country: "ID", region: "Jawa", pingMs: 12, uptime: "99.99%", x: 53, y: 70 },
+  { id: "bth", city: "Batam (ID-BTH1)", country: "ID", region: "Sumatera", pingMs: 14, uptime: "99.99%", x: 26, y: 40 },
+  { id: "dps", city: "Denpasar (ID-DPS1)", country: "ID", region: "Bali & Timur", pingMs: 18, uptime: "99.98%", x: 61, y: 74 },
+  { id: "upg", city: "Makassar (ID-UPG1)", country: "ID", region: "Bali & Timur", pingMs: 22, uptime: "99.98%", x: 74, y: 54 },
 ];
 
 export function DatacenterShowcase() {
-  const [region, setRegion] = useState<"ALL" | "APAC" | "Europe" | "Americas">("ALL");
+  const [region, setRegion] = useState<"ALL" | "Jawa" | "Sumatera" | "Bali & Timur">("ALL");
   const [selected, setSelected] = useState<Datacenter>(DATACENTERS[0]);
 
   const visible =
@@ -38,21 +36,21 @@ export function DatacenterShowcase() {
       <div className="max-w-7xl mx-auto">
         <div className="text-center max-w-3xl mx-auto mb-14">
           <span className="inline-block text-xs font-semibold tracking-widest text-cyan-400 uppercase mb-4">
-            Global Anycast Network
+            Indonesia Tier-3 Network
           </span>
           <h2 className="text-4xl sm:text-5xl font-bold text-white mb-5">
-            Deploy closer to your{" "}
-            <span className="text-gradient">users everywhere</span>
+            Server khusus di{" "}
+            <span className="text-gradient">Indonesia</span>
           </h2>
           <p className="text-zinc-400 text-lg">
-            170+ edge & core locations connected via private 100Gbps fiber backbones.
-            Inspect real-time regional latency below.
+            Infrastruktur VPS berlokasi di datacenter Tier-3 Indonesia (Jakarta, Surabaya, Batam)
+            dengan koneksi IIX & OpenIXP berlatensi rendah.
           </p>
         </div>
 
         {/* Filter pills */}
         <div className="flex flex-wrap justify-center gap-2 mb-10">
-          {(["ALL", "APAC", "Europe", "Americas"] as const).map((r) => (
+          {(["ALL", "Jawa", "Sumatera", "Bali & Timur"] as const).map((r) => (
             <button
               key={r}
               onClick={() => setRegion(r)}
@@ -62,7 +60,7 @@ export function DatacenterShowcase() {
                   : "glass border border-white/[0.08] text-zinc-400 hover:text-white"
               }`}
             >
-              {r === "ALL" ? "All Regions (8 Core Hubs)" : r}
+              {r === "ALL" ? "Semua Node Indonesia" : r}
             </button>
           ))}
         </div>

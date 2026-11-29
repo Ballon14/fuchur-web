@@ -51,7 +51,7 @@ function useTypewriter(words: string[], speed = 80, pause = 1800) {
 const TRUST_BADGES = [
   { icon: Zap, label: "NVMe SSD Storage" },
   { icon: Shield, label: "DDoS Protection" },
-  { icon: Globe, label: "170+ Datacenters" },
+  { icon: Globe, label: "Indonesia Datacenter" },
 ];
 
 export function HeroSection() {

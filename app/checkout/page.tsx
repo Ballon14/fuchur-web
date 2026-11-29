@@ -17,6 +17,12 @@ import {
 } from "lucide-react";
 import { formatPrice } from "@/lib/utils";
 
+const INDONESIA_LOCATIONS = [
+  { name: "Jakarta (ID-JKT1)", ping: "5ms" },
+  { name: "Surabaya (ID-SUB1)", ping: "12ms" },
+  { name: "Batam (ID-BTH1)", ping: "14ms" },
+];
+
 const PLAN_DATA: Record<
   string,
   {
@@ -38,11 +44,7 @@ const PLAN_DATA: Record<
     ram_gb: 2,
     storage_gb: 40,
     os_options: ["Ubuntu 24.04 LTS", "Ubuntu 22.04 LTS", "Debian 12", "AlmaLinux 9"],
-    locations: [
-      { name: "Singapore", ping: "12ms" },
-      { name: "Germany (Frankfurt)", ping: "36ms" },
-      { name: "US East (New York)", ping: "48ms" },
-    ],
+    locations: INDONESIA_LOCATIONS,
   },
   "vps-essential": {
     name: "Essential",
@@ -58,13 +60,7 @@ const PLAN_DATA: Record<
       "AlmaLinux 9",
       "Windows Server 2022",
     ],
-    locations: [
-      { name: "Singapore", ping: "12ms" },
-      { name: "Germany (Frankfurt)", ping: "36ms" },
-      { name: "US East (New York)", ping: "48ms" },
-      { name: "US West (Los Angeles)", ping: "56ms" },
-      { name: "United Kingdom (London)", ping: "39ms" },
-    ],
+    locations: INDONESIA_LOCATIONS,
   },
   "vps-pro": {
     name: "Pro",
@@ -80,14 +76,7 @@ const PLAN_DATA: Record<
       "AlmaLinux 9",
       "Windows Server 2022",
     ],
-    locations: [
-      { name: "Singapore", ping: "12ms" },
-      { name: "Germany (Frankfurt)", ping: "36ms" },
-      { name: "US East (New York)", ping: "48ms" },
-      { name: "US West (Los Angeles)", ping: "56ms" },
-      { name: "United Kingdom (London)", ping: "39ms" },
-      { name: "Tokyo (Japan)", ping: "28ms" },
-    ],
+    locations: INDONESIA_LOCATIONS,
   },
   "vps-business": {
     name: "Business",
@@ -103,15 +92,7 @@ const PLAN_DATA: Record<
       "AlmaLinux 9",
       "Windows Server 2022",
     ],
-    locations: [
-      { name: "Singapore", ping: "12ms" },
-      { name: "Germany (Frankfurt)", ping: "36ms" },
-      { name: "US East (New York)", ping: "48ms" },
-      { name: "US West (Los Angeles)", ping: "56ms" },
-      { name: "United Kingdom (London)", ping: "39ms" },
-      { name: "Tokyo (Japan)", ping: "28ms" },
-      { name: "Sydney (Australia)", ping: "44ms" },
-    ],
+    locations: INDONESIA_LOCATIONS,
   },
   "vps-elite": {
     name: "Elite",
@@ -127,12 +108,7 @@ const PLAN_DATA: Record<
       "AlmaLinux 9",
       "Windows Server 2022",
     ],
-    locations: [
-      { name: "Singapore", ping: "12ms" },
-      { name: "Germany (Frankfurt)", ping: "36ms" },
-      { name: "Tokyo (Japan)", ping: "28ms" },
-      { name: "US East (New York)", ping: "48ms" },
-    ],
+    locations: INDONESIA_LOCATIONS,
   },
 };
 

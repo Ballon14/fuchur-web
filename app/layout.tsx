@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     template: "%s | FuchurCloud",
   },
   description:
-    "Deploy lightning-fast VPS servers in 170+ locations. NVMe SSD, 99.99% uptime, DDoS protection. Mulai Rp 99.000/bulan.",
+    "Deploy lightning-fast VPS servers in Indonesia (Jakarta, Surabaya, Batam). NVMe SSD, 99.99% uptime, DDoS protection. Mulai Rp 99.000/bulan.",
   keywords: [
     "VPS hosting",
     "cloud server",
@@ -33,12 +33,12 @@ export const metadata: Metadata = {
     siteName: "FuchurCloud",
     title: "FuchurCloud — High-Performance VPS Hosting",
     description:
-      "Deploy lightning-fast VPS servers in 170+ locations. NVMe SSD, 99.99% uptime, DDoS protection.",
+      "Deploy lightning-fast VPS servers in Indonesia. NVMe SSD, 99.99% uptime, DDoS protection.",
   },
   twitter: {
     card: "summary_large_image",
     title: "FuchurCloud — High-Performance VPS Hosting",
-    description: "Deploy lightning-fast VPS servers in 170+ locations.",
+    description: "Deploy lightning-fast VPS servers in Indonesia.",
   },
   robots: {
     index: true,

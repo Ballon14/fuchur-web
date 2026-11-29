@@ -23,8 +23,8 @@ const FEATURES = [
   },
   {
     icon: Globe,
-    title: "170+ Datacenters",
-    description: "Deploy your servers in 170+ locations worldwide for the lowest latency to your users wherever they are.",
+    title: "Indonesia Tier-3 Datacenter",
+    description: "Server berlokasi langsung di Indonesia (Jakarta, Surabaya, Batam) untuk latensi ultra-rendah ke pengguna lokal.",
     color: "from-cyan-500 to-blue-600",
     glow: "rgba(6,182,212,0.3)",
   },
