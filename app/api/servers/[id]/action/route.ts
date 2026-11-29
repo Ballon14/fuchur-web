@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@clerk/nextjs/server";
 import { createClient } from "@/lib/supabase/server";
+import { createNotification } from "@/lib/notifications";
 
 const ActionSchema = z.object({
   action: z.enum(["start", "stop", "restart", "reinstall"]),
@@ -57,6 +58,15 @@ export async function POST(
   if (error || !data) {
     return NextResponse.json({ error: error?.message ?? "Action failed" }, { status: 400 });
   }
+
+  await createNotification({
+    supabase,
+    userId,
+    title: `Server ${data.hostname}: ${action}`,
+    message: `Aksi '${action}' berhasil dijalankan. Status saat ini: ${data.status}.`,
+    type: action === "stop" ? "warning" : "info",
+    link: `/dashboard/servers/${data.id}`,
+  });
 
   return NextResponse.json({ server: data, action });
 }

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@clerk/nextjs/server";
 import { createClient } from "@/lib/supabase/server";
+import { createNotification } from "@/lib/notifications";
 
 const CreateTicketSchema = z.object({
   title: z.string().min(4).max(150),
@@ -82,6 +83,15 @@ export async function POST(req: Request) {
     sender_id: userId,
     is_staff: false,
     content: message,
+  });
+
+  await createNotification({
+    supabase,
+    userId,
+    title: "Tiket Support Dibuat",
+    message: `Tiket "${title}" (${priority}) telah masuk antrean tim engineer.`,
+    type: "ticket",
+    link: "/dashboard/support",
   });
 
   return NextResponse.json({ ticket });

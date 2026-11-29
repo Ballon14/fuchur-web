@@ -16,6 +16,7 @@ export interface Database {
           avatar_url: string | null;
           phone: string | null;
           company: string | null;
+          role: string;
           created_at: string;
           updated_at: string;
         };
@@ -25,6 +26,7 @@ export interface Database {
           avatar_url?: string | null;
           phone?: string | null;
           company?: string | null;
+          role?: string;
           created_at?: string;
           updated_at?: string;
         };
@@ -34,6 +36,7 @@ export interface Database {
           avatar_url?: string | null;
           phone?: string | null;
           company?: string | null;
+          role?: string;
           updated_at?: string;
         };
         Relationships: [];
@@ -279,6 +282,30 @@ export interface Database {
         Update: Partial<Database["public"]["Tables"]["ticket_messages"]["Insert"]>;
         Relationships: [];
       };
+      notifications: {
+        Row: {
+          id: string;
+          user_id: string;
+          title: string;
+          message: string;
+          type: string;
+          link: string | null;
+          is_read: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          title: string;
+          message: string;
+          type?: string;
+          link?: string | null;
+          is_read?: boolean;
+          created_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["notifications"]["Insert"]>;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;
@@ -301,3 +328,4 @@ export type ServerMetricRow = Database["public"]["Tables"]["server_metrics"]["Ro
 export type InvoiceRow = Database["public"]["Tables"]["invoices"]["Row"];
 export type TicketRow = Database["public"]["Tables"]["tickets"]["Row"];
 export type TicketMessageRow = Database["public"]["Tables"]["ticket_messages"]["Row"];
+export type NotificationRow = Database["public"]["Tables"]["notifications"]["Row"];

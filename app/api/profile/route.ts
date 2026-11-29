@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { createClient } from "@/lib/supabase/server";
+import { getAdminContext } from "@/lib/admin";
 
 const ProfileSchema = z.object({
   full_name: z.string().max(120).optional(),
@@ -15,13 +16,17 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const supabase = await createClient();
-  const user = await currentUser();
+  const [{ isAdmin }, supabase, user] = await Promise.all([
+    getAdminContext(),
+    createClient(),
+    currentUser(),
+  ]);
   const fallbackName = user?.fullName ?? user?.firstName ?? "";
 
   if (!supabase) {
     return NextResponse.json({
-      profile: { id: userId, full_name: fallbackName, company: "", phone: "" },
+      isAdmin,
+      profile: { id: userId, full_name: fallbackName, company: "", phone: "", role: isAdmin ? "admin" : "user" },
     });
   }
 
@@ -32,11 +37,13 @@ export async function GET() {
     .maybeSingle();
 
   return NextResponse.json({
+    isAdmin,
     profile: data ?? {
       id: userId,
       full_name: fallbackName,
       company: "",
       phone: "",
+      role: isAdmin ? "admin" : "user",
     },
   });
 }

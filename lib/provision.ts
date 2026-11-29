@@ -3,6 +3,7 @@ import type { Database } from "@/types/database.types";
 import { getResendClient } from "@/lib/resend";
 import { OrderConfirmEmail } from "@/emails/OrderConfirmEmail";
 import { formatPrice } from "@/lib/utils";
+import { createNotification } from "@/lib/notifications";
 
 export interface ProvisionParams {
   supabase: SupabaseClient<Database>;
@@ -125,6 +126,16 @@ export async function provisionServerForOrder(params: ProvisionParams) {
     };
   });
   await supabase.from("server_metrics").insert(metricPoints);
+
+  // Create welcome/provisioning notification
+  await createNotification({
+    supabase,
+    userId,
+    title: `VPS ${hostname} aktif`,
+    message: `Paket ${planName} (${ipAddress}) di ${location} siap digunakan.`,
+    type: "success",
+    link: `/dashboard/servers/${server.id}`,
+  });
 
   // Send confirmation email if Resend is configured
   const resend = getResendClient();

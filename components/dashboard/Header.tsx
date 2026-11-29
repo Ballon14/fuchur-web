@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Bell,
   Search,
@@ -14,12 +14,18 @@ import {
   Settings,
   Zap,
   LogOut,
+  ShieldCheck,
+  CheckCheck,
+  CheckCircle2,
+  AlertTriangle,
+  Info,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
-import { cn } from "@/lib/utils";
+import type { NotificationRow } from "@/types/database.types";
+import { cn, formatDate } from "@/lib/utils";
 
 const MOBILE_NAV = [
   { icon: LayoutDashboard, label: "Overview", href: "/dashboard" },
@@ -31,8 +37,94 @@ const MOBILE_NAV = [
 
 export function DashboardHeader() {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifications, setNotifications] = useState<NotificationRow[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  const notifRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
+  const router = useRouter();
   const { signOut } = useAuth();
+
+  const loadNotifications = () => {
+    fetch("/api/notifications")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) {
+          setNotifications(data.notifications ?? []);
+          setUnreadCount(data.unreadCount ?? 0);
+        }
+      })
+      .catch(() => {});
+  };
+
+  useEffect(() => {
+    loadNotifications();
+    fetch("/api/profile")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.isAdmin) setIsAdmin(true);
+      })
+      .catch(() => {});
+  }, [pathname]);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setNotifOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const handleMarkAllRead = async () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
+    setUnreadCount(0);
+    await fetch("/api/notifications", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ markAll: true }),
+    });
+  };
+
+  const handleNotificationClick = async (notif: NotificationRow) => {
+    if (!notif.is_read) {
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === notif.id ? { ...n, is_read: true } : n))
+      );
+      setUnreadCount((c) => Math.max(0, c - 1));
+      fetch("/api/notifications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: notif.id }),
+      }).catch(() => {});
+    }
+    setNotifOpen(false);
+    if (notif.link) {
+      router.push(notif.link);
+    }
+  };
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    router.push(q ? `/dashboard/servers?q=${encodeURIComponent(q)}` : "/dashboard/servers");
+  };
+
+  const renderNotifIcon = (type: string) => {
+    if (type === "success") return <CheckCircle2 size={15} className="text-emerald-400" />;
+    if (type === "warning") return <AlertTriangle size={15} className="text-amber-400" />;
+    if (type === "billing") return <CreditCard size={15} className="text-cyan-400" />;
+    if (type === "ticket") return <LifeBuoy size={15} className="text-violet-400" />;
+    return <Info size={15} className="text-indigo-400" />;
+  };
+
+  const navItems = isAdmin
+    ? [...MOBILE_NAV, { icon: ShieldCheck, label: "Admin Panel", href: "/dashboard/admin" }]
+    : MOBILE_NAV;
 
   return (
     <>
@@ -47,14 +139,16 @@ export function DashboardHeader() {
             <Menu size={18} />
           </button>
 
-          <div className="flex-1 relative max-w-md">
+          <form onSubmit={handleSearch} className="flex-1 relative max-w-md">
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-600" />
             <input
               type="text"
-              placeholder="Search servers, invoices..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Cari server atau IP (Enter)..."
               className="w-full bg-white/[0.03] border border-white/[0.06] rounded-xl pl-9 pr-4 py-2.5 text-sm text-white placeholder:text-zinc-600 outline-none focus:border-indigo-500/40 transition-colors"
             />
-          </div>
+          </form>
 
           <div className="flex items-center gap-3">
             <Link href="/pricing">
@@ -68,13 +162,99 @@ export function DashboardHeader() {
               </motion.button>
             </Link>
 
-            <button
-              aria-label="Notifications"
-              className="relative w-10 h-10 glass border border-white/[0.06] hover:border-indigo-500/30 rounded-xl flex items-center justify-center text-zinc-500 hover:text-white transition-all cursor-pointer"
-            >
-              <Bell size={18} />
-              <span className="absolute top-2 right-2 w-2 h-2 bg-indigo-500 rounded-full" />
-            </button>
+            {/* Notification Bell + Dropdown */}
+            <div ref={notifRef} className="relative">
+              <button
+                type="button"
+                aria-label="Notifications"
+                onClick={() => {
+                  const next = !notifOpen;
+                  setNotifOpen(next);
+                  if (next) loadNotifications();
+                }}
+                className="relative w-10 h-10 glass border border-white/[0.06] hover:border-indigo-500/30 rounded-xl flex items-center justify-center text-zinc-400 hover:text-white transition-all cursor-pointer"
+              >
+                <Bell size={18} />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-indigo-500 text-white text-[10px] font-bold flex items-center justify-center shadow-[0_0_10px_rgba(99,102,241,0.7)]">
+                    {unreadCount > 9 ? "9+" : unreadCount}
+                  </span>
+                )}
+              </button>
+
+              <AnimatePresence>
+                {notifOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 8, scale: 0.96 }}
+                    transition={{ duration: 0.16 }}
+                    className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-[#0b101b]/95 border border-white/10 shadow-[0_20px_60px_rgba(0,0,0,0.75)] backdrop-blur-xl overflow-hidden z-50"
+                  >
+                    <div className="px-4 py-3 border-b border-white/[0.06] flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-semibold text-white">Notifikasi</span>
+                        {unreadCount > 0 && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300">
+                            {unreadCount} baru
+                          </span>
+                        )}
+                      </div>
+                      {unreadCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={handleMarkAllRead}
+                          className="flex items-center gap-1 text-[11px] text-indigo-400 hover:text-indigo-300 cursor-pointer"
+                        >
+                          <CheckCheck size={13} /> Tandai dibaca
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="max-h-80 overflow-y-auto divide-y divide-white/[0.04]">
+                      {notifications.length === 0 ? (
+                        <div className="p-8 text-center">
+                          <Bell size={22} className="text-zinc-700 mx-auto mb-2" />
+                          <p className="text-xs text-zinc-500">Belum ada notifikasi baru.</p>
+                        </div>
+                      ) : (
+                        notifications.map((n) => (
+                          <button
+                            key={n.id}
+                            type="button"
+                            onClick={() => handleNotificationClick(n)}
+                            className={cn(
+                              "w-full text-left px-4 py-3 flex items-start gap-3 hover:bg-white/[0.03] transition-colors cursor-pointer",
+                              !n.is_read && "bg-indigo-500/[0.06]"
+                            )}
+                          >
+                            <div className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/[0.06] flex items-center justify-center shrink-0 mt-0.5">
+                              {renderNotifIcon(n.type)}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center justify-between gap-2">
+                                <p className="text-xs font-semibold text-white truncate">
+                                  {n.title}
+                                </p>
+                                {!n.is_read && (
+                                  <span className="w-2 h-2 rounded-full bg-indigo-400 shrink-0" />
+                                )}
+                              </div>
+                              <p className="text-[11px] text-zinc-400 line-clamp-2 mt-0.5">
+                                {n.message}
+                              </p>
+                              <p className="text-[10px] text-zinc-600 mt-1">
+                                {formatDate(n.created_at)}
+                              </p>
+                            </div>
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
           </div>
         </div>
       </header>
@@ -114,7 +294,7 @@ export function DashboardHeader() {
               </div>
 
               <nav className="flex-1 space-y-1">
-                {MOBILE_NAV.map(({ icon: Icon, label, href }) => {
+                {navItems.map(({ icon: Icon, label, href }) => {
                   const active =
                     pathname === href || (href !== "/dashboard" && pathname.startsWith(href));
                   return (
