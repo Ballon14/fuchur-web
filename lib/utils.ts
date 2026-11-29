@@ -5,12 +5,20 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function formatPrice(price: number, currency = "USD"): string {
+export function formatPrice(price: number, currency = "IDR"): string {
+  if (currency.toUpperCase() === "IDR") {
+    return `Rp ${Math.round(price).toLocaleString("id-ID")}`;
+  }
+
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency,
     minimumFractionDigits: 2,
   }).format(price);
+}
+
+export function formatRupiahNumber(price: number): string {
+  return Math.round(price).toLocaleString("id-ID");
 }
 
 export function formatBytes(bytes: number, decimals = 2): string {
@@ -23,7 +31,7 @@ export function formatBytes(bytes: number, decimals = 2): string {
 }
 
 export function formatDate(date: string | Date): string {
-  return new Intl.DateTimeFormat("en-US", {
+  return new Intl.DateTimeFormat("id-ID", {
     year: "numeric",
     month: "short",
     day: "numeric",

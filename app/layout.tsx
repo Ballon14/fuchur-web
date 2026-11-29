@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     template: "%s | FuchurCloud",
   },
   description:
-    "Deploy lightning-fast VPS servers in 170+ locations. NVMe SSD, 99.99% uptime, DDoS protection. From $6.99/month.",
+    "Deploy lightning-fast VPS servers in 170+ locations. NVMe SSD, 99.99% uptime, DDoS protection. Mulai Rp 99.000/bulan.",
   keywords: [
     "VPS hosting",
     "cloud server",

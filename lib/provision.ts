@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database.types";
 import { getResendClient } from "@/lib/resend";
 import { OrderConfirmEmail } from "@/emails/OrderConfirmEmail";
+import { formatPrice } from "@/lib/utils";
 
 export interface ProvisionParams {
   supabase: SupabaseClient<Database>;
@@ -103,7 +104,7 @@ export async function provisionServerForOrder(params: ProvisionParams) {
     user_id: userId,
     invoice_number: invoiceNumber,
     amount,
-    currency: "USD",
+    currency: "IDR",
     status: "paid",
     stripe_invoice_id: stripeInvoiceId ?? null,
     issued_at: now,
@@ -138,7 +139,7 @@ export async function provisionServerForOrder(params: ProvisionParams) {
           hostname,
           os,
           location,
-          amount: `$${amount.toFixed(2)}`,
+          amount: formatPrice(amount),
           billingCycle,
           ipAddress,
         }),

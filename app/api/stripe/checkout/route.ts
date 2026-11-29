@@ -70,7 +70,7 @@ export async function POST(req: Request) {
         status: "pending",
         billing_cycle: billingCycle,
         amount,
-        currency: "USD",
+        currency: "IDR",
         os_choice: os,
         location_choice: location,
         hostname,
@@ -94,7 +94,7 @@ export async function POST(req: Request) {
         line_items: [
           {
             price_data: {
-              currency: "usd",
+              currency: "idr",
               product_data: {
                 name: `FuchurCloud ${planName} VPS`,
                 description: `${vcpu} vCPU · ${ramGb}GB RAM · ${storageGb}GB NVMe · ${location} · ${os}`,

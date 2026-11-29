@@ -66,7 +66,7 @@ export async function POST(req: Request) {
           hostname: meta.hostname || "fuchur-vps",
           os: meta.os || "Ubuntu 24.04 LTS",
           location: meta.location || "Singapore",
-          amount: Number(meta.amount || 24.99),
+          amount: Number(meta.amount || 349000),
           billingCycle: meta.billingCycle === "yearly" ? "yearly" : "monthly",
           stripeInvoiceId: typeof session.invoice === "string" ? session.invoice : null,
         });

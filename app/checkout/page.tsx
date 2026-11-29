@@ -13,6 +13,7 @@ import {
   Shield,
   AlertCircle,
 } from "lucide-react";
+import { formatPrice } from "@/lib/utils";
 
 const PLAN_DATA: Record<
   string,
@@ -29,8 +30,8 @@ const PLAN_DATA: Record<
 > = {
   "vps-starter": {
     name: "Starter",
-    price_monthly: 6.99,
-    price_yearly: 69.99,
+    price_monthly: 99000,
+    price_yearly: 948000,
     vcpu: 1,
     ram_gb: 2,
     storage_gb: 40,
@@ -43,8 +44,8 @@ const PLAN_DATA: Record<
   },
   "vps-essential": {
     name: "Essential",
-    price_monthly: 12.99,
-    price_yearly: 129.99,
+    price_monthly: 189000,
+    price_yearly: 1812000,
     vcpu: 2,
     ram_gb: 4,
     storage_gb: 80,
@@ -65,8 +66,8 @@ const PLAN_DATA: Record<
   },
   "vps-pro": {
     name: "Pro",
-    price_monthly: 24.99,
-    price_yearly: 249.99,
+    price_monthly: 349000,
+    price_yearly: 3348000,
     vcpu: 4,
     ram_gb: 8,
     storage_gb: 160,
@@ -88,8 +89,8 @@ const PLAN_DATA: Record<
   },
   "vps-business": {
     name: "Business",
-    price_monthly: 49.99,
-    price_yearly: 499.99,
+    price_monthly: 699000,
+    price_yearly: 6708000,
     vcpu: 8,
     ram_gb: 16,
     storage_gb: 320,
@@ -112,8 +113,8 @@ const PLAN_DATA: Record<
   },
   "vps-elite": {
     name: "Elite",
-    price_monthly: 99.99,
-    price_yearly: 999.99,
+    price_monthly: 1399000,
+    price_yearly: 13428000,
     vcpu: 16,
     ram_gb: 32,
     storage_gb: 640,
@@ -354,14 +355,14 @@ function CheckoutContent() {
 
               <div className="space-y-3 mb-5 pb-5 border-b border-white/[0.06]">
                 <div className="flex justify-between text-sm">
-                  <span className="text-zinc-400">Monthly equivalent</span>
-                  <span className="text-white">${price.toFixed(2)}/mo</span>
+                  <span className="text-zinc-400">Harga per bulan</span>
+                  <span className="text-white">{formatPrice(price)}/bln</span>
                 </div>
                 {billing === "yearly" && (
                   <div className="flex justify-between text-sm">
-                    <span className="text-emerald-400">Yearly savings</span>
+                    <span className="text-emerald-400">Hemat tahunan (20%)</span>
                     <span className="text-emerald-400">
-                      -${(plan.price_monthly * 12 - plan.price_yearly).toFixed(2)}
+                      -{formatPrice(plan.price_monthly * 12 - plan.price_yearly)}
                     </span>
                   </div>
                 )}
@@ -376,10 +377,10 @@ function CheckoutContent() {
               </div>
 
               <div className="flex justify-between items-baseline mb-6">
-                <span className="text-zinc-400 text-sm">Due today</span>
+                <span className="text-zinc-400 text-sm">Total bayar</span>
                 <div className="text-right">
-                  <span className="text-2xl font-bold text-white">${total.toFixed(2)}</span>
-                  <span className="text-zinc-500 text-xs">/{billing === "yearly" ? "yr" : "mo"}</span>
+                  <span className="text-2xl font-bold text-white">{formatPrice(total)}</span>
+                  <span className="text-zinc-500 text-xs">/{billing === "yearly" ? "thn" : "bln"}</span>
                 </div>
               </div>
 

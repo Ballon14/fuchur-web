@@ -7,7 +7,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Pricing — VPS Hosting Plans",
   description:
-    "Choose from 5 VPS hosting plans starting at $6.99/month. NVMe SSD, DDoS protection, 99.99% uptime SLA.",
+    "Choose from 5 VPS hosting plans starting at Rp 99.000/month. NVMe SSD, DDoS protection, 99.99% uptime SLA.",
 };
 
 export const revalidate = 60;

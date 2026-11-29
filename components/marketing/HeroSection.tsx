@@ -105,7 +105,7 @@ export function HeroSection() {
         >
           Deploy VPS servers in seconds across 170+ global datacenters.
           NVMe SSD, DDoS protection, and 24/7 expert support — starting at{" "}
-          <span className="text-indigo-400 font-semibold">$6.99/month</span>.
+          <span className="text-indigo-400 font-semibold">Rp 99.000/bulan</span>.
         </motion.p>
 
         {/* CTAs */}

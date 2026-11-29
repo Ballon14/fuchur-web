@@ -4,22 +4,10 @@ import { motion } from "framer-motion";
 import { Check, ArrowRight, Star } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { STATIC_PLANS, type Plan } from "@/lib/plans-data";
+import { formatPrice, formatRupiahNumber } from "@/lib/utils";
 
-export interface Plan {
-  id: string;
-  name: string;
-  slug: string;
-  tagline: string;
-  price_monthly: number;
-  price_yearly: number | null;
-  vcpu: number;
-  ram_gb: number;
-  storage_gb: number;
-  bandwidth_tb: number | null;
-  is_featured: boolean;
-  badge: string | null;
-  sort_order: number;
-}
+export type { Plan };
 
 const PLAN_FEATURES: Record<string, string[]> = {
   "vps-starter": [
@@ -78,25 +66,14 @@ const PLAN_FEATURES: Record<string, string[]> = {
   ],
 };
 
-// Static fallback plans (populated from Supabase in production)
-const STATIC_PLANS: Plan[] = [
-  { id: "1", name: "Starter", slug: "vps-starter", tagline: "Perfect for getting started", price_monthly: 6.99, price_yearly: 69.99, vcpu: 1, ram_gb: 2, storage_gb: 40, bandwidth_tb: 1, is_featured: false, badge: null, sort_order: 1 },
-  { id: "2", name: "Essential", slug: "vps-essential", tagline: "For growing projects", price_monthly: 12.99, price_yearly: 129.99, vcpu: 2, ram_gb: 4, storage_gb: 80, bandwidth_tb: 2, is_featured: false, badge: null, sort_order: 2 },
-  { id: "3", name: "Pro", slug: "vps-pro", tagline: "High-performance for pros", price_monthly: 24.99, price_yearly: 249.99, vcpu: 4, ram_gb: 8, storage_gb: 160, bandwidth_tb: 4, is_featured: true, badge: "POPULAR", sort_order: 3 },
-  { id: "4", name: "Business", slug: "vps-business", tagline: "Scale without limits", price_monthly: 49.99, price_yearly: 499.99, vcpu: 8, ram_gb: 16, storage_gb: 320, bandwidth_tb: 8, is_featured: false, badge: "BEST VALUE", sort_order: 4 },
-  { id: "5", name: "Elite", slug: "vps-elite", tagline: "Maximum raw power", price_monthly: 99.99, price_yearly: 999.99, vcpu: 16, ram_gb: 32, storage_gb: 640, bandwidth_tb: 16, is_featured: false, badge: null, sort_order: 5 },
-];
-
 export function PricingCards({ plans = STATIC_PLANS }: { plans?: Plan[] }) {
   const [billing, setBilling] = useState<"monthly" | "yearly">("monthly");
 
   return (
     <section id="pricing" className="py-24 px-4 relative">
-      {/* Background glow */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[400px] bg-indigo-600/5 rounded-full blur-[100px] pointer-events-none" />
 
       <div className="relative max-w-7xl mx-auto">
-        {/* Header */}
         <div className="text-center mb-12">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -115,7 +92,6 @@ export function PricingCards({ plans = STATIC_PLANS }: { plans?: Plan[] }) {
               Choose the plan that fits your needs. Upgrade or downgrade anytime.
             </p>
 
-            {/* Billing toggle */}
             <div className="inline-flex items-center gap-4 glass rounded-full px-6 py-3 border border-white/[0.08]">
               <button
                 onClick={() => setBilling("monthly")}
@@ -150,7 +126,6 @@ export function PricingCards({ plans = STATIC_PLANS }: { plans?: Plan[] }) {
           </motion.div>
         </div>
 
-        {/* Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           {plans.map((plan, i) => {
             const price =
@@ -178,7 +153,6 @@ export function PricingCards({ plans = STATIC_PLANS }: { plans?: Plan[] }) {
                     : "glass border-white/[0.08] hover:border-indigo-500/20"
                 }`}
               >
-                {/* Badge */}
                 {plan.badge && (
                   <div className="absolute -top-3 left-1/2 -translate-x-1/2">
                     <span className="bg-gradient-to-r from-indigo-500 to-violet-500 text-white text-[10px] font-bold px-3 py-1 rounded-full tracking-widest shadow-[0_0_15px_rgba(99,102,241,0.5)]">
@@ -187,29 +161,26 @@ export function PricingCards({ plans = STATIC_PLANS }: { plans?: Plan[] }) {
                   </div>
                 )}
 
-                {/* Plan name */}
                 <div className="mb-5">
                   <h3 className="text-white font-bold text-lg mb-1">{plan.name}</h3>
                   <p className="text-zinc-500 text-xs">{plan.tagline}</p>
                 </div>
 
-                {/* Price */}
                 <div className="mb-5">
-                  <div className="flex items-end gap-1">
-                    <span className="text-zinc-400 text-sm">$</span>
-                    <span className="text-4xl font-bold text-white">
-                      {price.toFixed(2)}
+                  <div className="flex items-baseline gap-1 flex-wrap">
+                    <span className="text-zinc-400 text-xs font-semibold">Rp</span>
+                    <span className="text-2xl xl:text-3xl font-bold text-white tracking-tight">
+                      {formatRupiahNumber(price)}
                     </span>
-                    <span className="text-zinc-500 text-sm mb-1">/mo</span>
+                    <span className="text-zinc-500 text-xs">/bln</span>
                   </div>
-                  {billing === "yearly" && (
+                  {billing === "yearly" && plan.price_yearly && (
                     <p className="text-xs text-emerald-400 mt-1">
-                      Billed ${plan.price_yearly}/year
+                      Tagihan {formatPrice(plan.price_yearly)}/tahun
                     </p>
                   )}
                 </div>
 
-                {/* Specs */}
                 <div className="grid grid-cols-2 gap-2 mb-5 p-3 bg-white/[0.03] rounded-xl border border-white/[0.05]">
                   {[
                     { label: "vCPU", value: `${plan.vcpu} Core${plan.vcpu > 1 ? "s" : ""}` },
@@ -224,7 +195,6 @@ export function PricingCards({ plans = STATIC_PLANS }: { plans?: Plan[] }) {
                   ))}
                 </div>
 
-                {/* Features */}
                 <ul className="space-y-2 mb-6 flex-1">
                   {features.slice(0, 6).map((feature) => (
                     <li key={feature} className="flex items-start gap-2">
@@ -234,7 +204,6 @@ export function PricingCards({ plans = STATIC_PLANS }: { plans?: Plan[] }) {
                   ))}
                 </ul>
 
-                {/* CTA */}
                 <Link href={`/checkout?plan=${plan.slug}&billing=${billing}`}>
                   <motion.button
                     whileHover={{ scale: 1.03 }}
@@ -254,7 +223,6 @@ export function PricingCards({ plans = STATIC_PLANS }: { plans?: Plan[] }) {
           })}
         </div>
 
-        {/* Enterprise CTA */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
