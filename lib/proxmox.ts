@@ -11,12 +11,36 @@ export interface ProxmoxNodeInfo {
   uptime: number;
 }
 
+export interface ProxmoxVmResource {
+  vmid: number;
+  name?: string;
+  node: string;
+  status: string;
+  type: string;
+  template?: number;
+  cpu?: number;
+  maxcpu?: number;
+  mem?: number;
+  maxmem?: number;
+}
+
+interface CachedTicket {
+  ticket: string;
+  csrf: string;
+  expiresAt: number;
+}
+
+let cachedTicket: CachedTicket | null = null;
+
 export function isProxmoxConfigured(): boolean {
-  return Boolean(
-    process.env.PROXMOX_API_URL?.trim() &&
-      process.env.PROXMOX_TOKEN_ID?.trim() &&
-      process.env.PROXMOX_TOKEN_SECRET?.trim()
+  const hasUrl = Boolean(process.env.PROXMOX_API_URL?.trim());
+  const hasToken = Boolean(
+    process.env.PROXMOX_TOKEN_ID?.trim() && process.env.PROXMOX_TOKEN_SECRET?.trim()
   );
+  const hasCreds = Boolean(
+    process.env.PROXMOX_USERNAME?.trim() && process.env.PROXMOX_PASSWORD?.trim()
+  );
+  return hasUrl && (hasToken || hasCreds);
 }
 
 export function parseProxmoxTarget(
@@ -28,42 +52,39 @@ export function parseProxmoxTarget(
   return { node: match[1], vmid: Number(match[2]) };
 }
 
-async function proxmoxRequest<T = unknown>(
+function rawProxmoxHttp<T = unknown>(
   method: "GET" | "POST" | "PUT" | "DELETE",
   apiPath: string,
+  headers: Record<string, string>,
   body?: Record<string, string | number | boolean>
-): Promise<T> {
+): Promise<{ status: number; data: T }> {
   const baseUrl = process.env.PROXMOX_API_URL?.trim().replace(/\/+$/, "");
-  const tokenId = process.env.PROXMOX_TOKEN_ID?.trim();
-  const tokenSecret = process.env.PROXMOX_TOKEN_SECRET?.trim();
-
-  if (!baseUrl || !tokenId || !tokenSecret) {
-    throw new Error("Proxmox API credentials are not configured");
+  if (!baseUrl) {
+    return Promise.reject(new Error("PROXMOX_API_URL is not configured"));
   }
 
   const url = new URL(`${baseUrl}/api2/json${apiPath}`);
   const payload = body
-    ? new URLSearchParams(
-        Object.entries(body).map(([k, v]) => [k, String(v)])
-      ).toString()
+    ? new URLSearchParams(Object.entries(body).map(([k, v]) => [k, String(v)])).toString()
     : undefined;
 
   const isHttps = url.protocol === "https:";
-  const allowInsecure = process.env.PROXMOX_ALLOW_INSECURE_TLS === "true";
+  const allowInsecure = process.env.PROXMOX_ALLOW_INSECURE_TLS !== "false";
 
-  return new Promise<T>((resolve, reject) => {
+  return new Promise((resolve, reject) => {
     const client = isHttps ? https : http;
     const req = client.request(
       url,
       {
         method,
+        timeout: 8000,
         rejectUnauthorized: isHttps ? !allowInsecure : undefined,
         headers: {
-          Authorization: `PVEAPIToken=${tokenId}=${tokenSecret}`,
+          ...headers,
           ...(payload
             ? {
                 "Content-Type": "application/x-www-form-urlencoded",
-                "Content-Length": Buffer.byteLength(payload),
+                "Content-Length": String(Buffer.byteLength(payload)),
               }
             : {}),
         },
@@ -76,17 +97,21 @@ async function proxmoxRequest<T = unknown>(
         res.on("end", () => {
           try {
             const parsed = JSON.parse(raw || "{}");
-            if ((res.statusCode ?? 500) >= 400) {
+            const status = res.statusCode ?? 500;
+            if (status >= 400) {
               reject(
-                new Error(
-                  parsed.errors
-                    ? JSON.stringify(parsed.errors)
-                    : `Proxmox API error ${res.statusCode}: ${raw.slice(0, 200)}`
+                Object.assign(
+                  new Error(
+                    parsed.errors
+                      ? JSON.stringify(parsed.errors)
+                      : parsed.message || `Proxmox API error ${status}`
+                  ),
+                  { status }
                 )
               );
               return;
             }
-            resolve(parsed.data as T);
+            resolve({ status, data: parsed.data as T });
           } catch {
             reject(new Error(`Invalid Proxmox JSON response (${res.statusCode})`));
           }
@@ -94,15 +119,108 @@ async function proxmoxRequest<T = unknown>(
       }
     );
 
+    req.on("timeout", () => {
+      req.destroy();
+      reject(new Error("Proxmox API request timed out"));
+    });
     req.on("error", reject);
     if (payload) req.write(payload);
     req.end();
   });
 }
 
+async function getTicketAuth(): Promise<CachedTicket> {
+  if (cachedTicket && Date.now() < cachedTicket.expiresAt) {
+    return cachedTicket;
+  }
+
+  const rawUser = process.env.PROXMOX_USERNAME?.trim() ?? "";
+  const password = process.env.PROXMOX_PASSWORD?.trim() ?? "";
+  const candidates = rawUser.includes("@") ? [rawUser] : [`${rawUser}@pve`, `${rawUser}@pam`];
+
+  let lastErr: unknown = null;
+  for (const username of candidates) {
+    try {
+      const res = await rawProxmoxHttp<{ ticket: string; CSRFPreventionToken: string }>(
+        "POST",
+        "/access/ticket",
+        {},
+        { username, password }
+      );
+      if (res.data?.ticket) {
+        cachedTicket = {
+          ticket: res.data.ticket,
+          csrf: res.data.CSRFPreventionToken,
+          expiresAt: Date.now() + 90 * 60_000,
+        };
+        return cachedTicket;
+      }
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+
+  throw lastErr instanceof Error ? lastErr : new Error("Proxmox authentication failed");
+}
+
+async function proxmoxRequest<T = unknown>(
+  method: "GET" | "POST" | "PUT" | "DELETE",
+  apiPath: string,
+  body?: Record<string, string | number | boolean>
+): Promise<T> {
+  const tokenId = process.env.PROXMOX_TOKEN_ID?.trim();
+  const tokenSecret = process.env.PROXMOX_TOKEN_SECRET?.trim();
+
+  if (tokenId && tokenSecret) {
+    const res = await rawProxmoxHttp<T>(
+      method,
+      apiPath,
+      { Authorization: `PVEAPIToken=${tokenId}=${tokenSecret}` },
+      body
+    );
+    return res.data;
+  }
+
+  let auth = await getTicketAuth();
+  try {
+    const res = await rawProxmoxHttp<T>(
+      method,
+      apiPath,
+      {
+        Cookie: `PVEAuthCookie=${auth.ticket}`,
+        ...(method !== "GET" ? { CSRFPreventionToken: auth.csrf } : {}),
+      },
+      body
+    );
+    return res.data;
+  } catch (err) {
+    const status = (err as { status?: number })?.status;
+    if (status === 401) {
+      cachedTicket = null;
+      auth = await getTicketAuth();
+      const retry = await rawProxmoxHttp<T>(
+        method,
+        apiPath,
+        {
+          Cookie: `PVEAuthCookie=${auth.ticket}`,
+          ...(method !== "GET" ? { CSRFPreventionToken: auth.csrf } : {}),
+        },
+        body
+      );
+      return retry.data;
+    }
+    throw err;
+  }
+}
+
 export async function getProxmoxClusterNodes(): Promise<ProxmoxNodeInfo[]> {
   const nodes = await proxmoxRequest<ProxmoxNodeInfo[]>("GET", "/nodes");
   return Array.isArray(nodes) ? nodes : [];
+}
+
+export async function getProxmoxClusterVms(): Promise<ProxmoxVmResource[]> {
+  const vms = await proxmoxRequest<ProxmoxVmResource[]>("GET", "/cluster/resources?type=vm");
+  return Array.isArray(vms) ? vms : [];
 }
 
 export async function pickBestClusterNode(): Promise<string> {

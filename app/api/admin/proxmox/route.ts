@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { getAdminContext } from "@/lib/admin";
-import { getProxmoxClusterNodes, isProxmoxConfigured } from "@/lib/proxmox";
+import {
+  getProxmoxClusterNodes,
+  getProxmoxClusterVms,
+  isProxmoxConfigured,
+} from "@/lib/proxmox";
 
 export async function GET() {
   const { isAdmin, userId } = await getAdminContext();
@@ -11,18 +15,23 @@ export async function GET() {
     return NextResponse.json({
       configured: false,
       nodes: [],
-      message: "Proxmox API belum dikonfigurasi di .env (PROXMOX_API_URL, PROXMOX_TOKEN_ID, PROXMOX_TOKEN_SECRET).",
+      vms: [],
+      message: "Proxmox API belum dikonfigurasi di .env.",
     });
   }
 
   try {
-    const nodes = await getProxmoxClusterNodes();
-    return NextResponse.json({ configured: true, nodes });
+    const [nodes, vms] = await Promise.all([
+      getProxmoxClusterNodes(),
+      getProxmoxClusterVms().catch(() => []),
+    ]);
+    return NextResponse.json({ configured: true, nodes, vms });
   } catch (err) {
     return NextResponse.json(
       {
         configured: true,
         nodes: [],
+        vms: [],
         error: err instanceof Error ? err.message : "Gagal terhubung ke Proxmox Cluster",
       },
       { status: 502 }

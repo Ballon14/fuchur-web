@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import {
   ResponsiveContainer,
   AreaChart,
@@ -12,9 +13,18 @@ import {
   CartesianGrid,
 } from "recharts";
 import Link from "next/link";
-import { Globe, CreditCard, LifeBuoy, Server, TrendingUp, ArrowUpRight } from "lucide-react";
+import { Globe, CreditCard, LifeBuoy, Server, TrendingUp, ArrowUpRight, Cpu } from "lucide-react";
 import type { OrderRow, ServerRow, TicketRow } from "@/types/database.types";
 import { formatPrice } from "@/lib/utils";
+
+interface ProxmoxNodeItem {
+  node: string;
+  status: string;
+  cpu: number;
+  maxcpu: number;
+  mem: number;
+  maxmem: number;
+}
 
 interface AdminOverviewViewProps {
   servers: ServerRow[];
@@ -32,6 +42,21 @@ const TOOLTIP_STYLE = {
 };
 
 export function AdminOverviewView({ servers, orders, tickets }: AdminOverviewViewProps) {
+  const [pveNodes, setPveNodes] = useState<ProxmoxNodeItem[]>([]);
+  const [pveVmCount, setPveVmCount] = useState<number>(0);
+  const [pveError, setPveError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/admin/proxmox")
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data.nodes)) setPveNodes(data.nodes);
+        if (Array.isArray(data.vms)) setPveVmCount(data.vms.length);
+        if (data.error) setPveError(data.error);
+      })
+      .catch(() => {});
+  }, []);
+
   const serverStatusChartData = [
     { name: "Running", count: servers.filter((s) => s.status === "running").length },
     { name: "Provision", count: servers.filter((s) => s.status === "provisioning").length },
@@ -133,25 +158,72 @@ export function AdminOverviewView({ servers, orders, tickets }: AdminOverviewVie
         </div>
       </div>
 
-      {/* Datacenter health */}
-      <div className="grid grid-cols-1 gap-3">
-        {clusters.map((c) => (
-          <div
-            key={c.name}
-            className="rounded-xl bg-[#111827] border border-white/8 p-4 flex items-center justify-between"
-          >
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center">
-                <Globe size={15} className="text-indigo-400" />
+      {/* Datacenter & Proxmox Cluster health */}
+      <div className="space-y-3">
+        <div className="grid grid-cols-1 gap-3">
+          {clusters.map((c) => (
+            <div
+              key={c.name}
+              className="rounded-xl bg-[#111827] border border-white/8 p-4 flex items-center justify-between"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center">
+                  <Globe size={15} className="text-indigo-400" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-white">{c.name}</p>
+                  <p className="text-xs text-gray-500">
+                    {c.count} VPS Supabase · {pveVmCount} VM/CT di Proxmox Cluster
+                  </p>
+                </div>
               </div>
-              <div>
-                <p className="text-sm font-semibold text-white">{c.name}</p>
-                <p className="text-xs text-gray-500">{c.count} node VPS</p>
-              </div>
+              <span className="text-xs font-mono font-semibold text-emerald-400">{c.ping}</span>
             </div>
-            <span className="text-xs font-mono font-semibold text-emerald-400">{c.ping}</span>
+          ))}
+        </div>
+
+        {pveError && (
+          <div className="rounded-xl bg-amber-500/10 border border-amber-500/25 px-4 py-3 text-xs text-amber-300">
+            Proxmox Cluster: {pveError}
           </div>
-        ))}
+        )}
+
+        {pveNodes.length > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {pveNodes.map((n) => {
+              const cpuPct = Math.round((n.cpu ?? 0) * 100);
+              const memUsedGb = ((n.mem ?? 0) / 1024 ** 3).toFixed(1);
+              const memMaxGb = ((n.maxmem ?? 1) / 1024 ** 3).toFixed(1);
+              return (
+                <div
+                  key={n.node}
+                  className="rounded-xl bg-[#111827] border border-white/8 p-4 flex items-center justify-between"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-lg bg-violet-500/10 border border-violet-500/20 flex items-center justify-center">
+                      <Cpu size={15} className="text-violet-400" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold text-white">Node {n.node}</p>
+                      <p className="text-xs text-gray-500">
+                        CPU {cpuPct}% ({n.maxcpu} cores) · RAM {memUsedGb}/{memMaxGb} GB
+                      </p>
+                    </div>
+                  </div>
+                  <span
+                    className={`text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full border ${
+                      n.status === "online"
+                        ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/25"
+                        : "bg-rose-500/15 text-rose-400 border-rose-500/25"
+                    }`}
+                  >
+                    {n.status}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Recent Orders & Tickets feeds */}
