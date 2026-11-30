@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { getAdminContext } from "@/lib/admin";
 import { createClient } from "@/lib/supabase/server";
+import { getVisitorFingerprint } from "@/lib/visitors";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -13,7 +14,8 @@ type RealtimeChannel =
   | "orders"
   | "invoices"
   | "plans"
-  | "profiles";
+  | "profiles"
+  | "visitors";
 
 type FingerprintMap = Partial<Record<RealtimeChannel, string>>;
 
@@ -149,6 +151,7 @@ async function getAdminFingerprints(
     tickets: `${ticketRes.count ?? 0}:${(ticketRes.data ?? []).map((t) => `${t.id}:${t.status}:${t.updated_at}`).join(",")}|msg:${msgSig}`,
     plans: `${planRes.count ?? 0}:${(planRes.data ?? []).map((p) => `${p.id}:${p.name}:${p.price_monthly}:${p.is_active}`).join(",")}`,
     profiles: `${profileRes.count ?? 0}:${(profileRes.data ?? []).map((p) => `${p.id}:${p.role}:${p.updated_at}`).join(",")}`,
+    visitors: getVisitorFingerprint(),
   };
 }
 

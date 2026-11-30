@@ -9,7 +9,8 @@ export type RealtimeChannel =
   | "orders"
   | "invoices"
   | "plans"
-  | "profiles";
+  | "profiles"
+  | "visitors";
 
 export type RealtimeScope = "user" | "admin";
 export type RealtimeStatus = "connecting" | "live" | "reconnecting";

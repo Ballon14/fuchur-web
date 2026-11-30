@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -17,6 +17,7 @@ import {
   Megaphone,
   Bell,
   ChevronRight,
+  Eye,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
@@ -45,9 +46,30 @@ const BREADCRUMB_LABELS: Record<string, string> = {
 export function AdminHeader() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [broadcastOpen, setBroadcastOpen] = useState(false);
+  const [onlineVisitors, setOnlineVisitors] = useState<number>(0);
   const pathname = usePathname();
   const { signOut } = useAuth();
-  const { status: realtimeStatus } = useRealtimeSync({ scope: "admin" });
+
+  const loadVisitors = useCallback(() => {
+    fetch("/api/visitors")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (typeof data?.onlineCount === "number") {
+          setOnlineVisitors(data.onlineCount);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    loadVisitors();
+  }, [loadVisitors]);
+
+  const { status: realtimeStatus } = useRealtimeSync({
+    scope: "admin",
+    channels: ["visitors"],
+    onSync: loadVisitors,
+  });
 
   const pageLabel = BREADCRUMB_LABELS[pathname] ?? "Admin Panel";
 
@@ -77,6 +99,15 @@ export function AdminHeader() {
 
           {/* Right: actions */}
           <div className="flex items-center gap-2">
+            {/* Live Visitor Counter */}
+            <div
+              title="Pengunjung aktif di website saat ini"
+              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-[11px] font-medium text-cyan-300"
+            >
+              <Eye size={12} className="text-cyan-400" />
+              <span>{onlineVisitors} Online</span>
+            </div>
+
             {/* Live indicator */}
             <div
               className={cn(

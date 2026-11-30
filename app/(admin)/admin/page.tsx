@@ -1,5 +1,6 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import {
   TrendingUp,
@@ -9,10 +10,14 @@ import {
   ArrowUpRight,
   Layers,
   CreditCard,
+  Eye,
+  Globe,
 } from "lucide-react";
 import { AdminGuardShell } from "@/components/admin/AdminGuardShell";
 import { AdminOverviewView } from "@/components/admin/AdminOverviewView";
 import { useAdminData } from "@/hooks/useAdminData";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
+import type { VisitorStats } from "@/lib/visitors";
 import { formatPrice } from "@/lib/utils";
 import Link from "next/link";
 
@@ -62,6 +67,27 @@ const KPI_CARDS = [
 export default function AdminOverviewPage() {
   const { loading, forbidden, dbWarning, stats, servers, orders, tickets } =
     useAdminData();
+  const [visitors, setVisitors] = useState<VisitorStats | null>(null);
+
+  const loadVisitors = useCallback(() => {
+    fetch("/api/visitors")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: VisitorStats | null) => {
+        if (data) setVisitors(data);
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    loadVisitors();
+  }, [loadVisitors]);
+
+  useRealtimeSync({
+    scope: "admin",
+    channels: ["visitors"],
+    enabled: !forbidden,
+    onSync: loadVisitors,
+  });
 
   const kpiValues: Record<string, string> = stats
     ? {
@@ -115,6 +141,55 @@ export default function AdminOverviewPage() {
             </Link>
           </motion.div>
         ))}
+      </div>
+
+      {/* Live Visitor Counter Banner */}
+      <div className="rounded-2xl bg-[#111827] border border-cyan-500/20 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/25 flex items-center justify-center">
+            <Eye size={20} className="text-cyan-400" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <p className="text-sm font-semibold text-white">Live Visitor Count</p>
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                Realtime
+              </span>
+            </div>
+            <p className="text-xs text-gray-500 mt-0.5">
+              Pengunjung aktif di website saat ini berdasarkan heartbeat sesi
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-6">
+          <div>
+            <p className="text-[11px] uppercase tracking-wider text-gray-500">Sedang Online</p>
+            <p className="text-xl font-bold text-cyan-400">{visitors?.onlineCount ?? 0}</p>
+          </div>
+          <div className="h-8 w-px bg-white/10" />
+          <div>
+            <p className="text-[11px] uppercase tracking-wider text-gray-500">Total Sesi</p>
+            <p className="text-xl font-bold text-white">{visitors?.totalSessions ?? 0}</p>
+          </div>
+          <div className="h-8 w-px bg-white/10 hidden sm:block" />
+          <div className="hidden sm:block">
+            <p className="text-[11px] uppercase tracking-wider text-gray-500">Page Views</p>
+            <p className="text-xl font-bold text-indigo-400">{visitors?.totalPageViews ?? 0}</p>
+          </div>
+          {visitors && visitors.topPaths.length > 0 && (
+            <>
+              <div className="h-8 w-px bg-white/10 hidden lg:block" />
+              <div className="hidden lg:flex items-center gap-1.5 text-xs text-gray-400">
+                <Globe size={13} className="text-cyan-400" />
+                <span>Top:</span>
+                <span className="font-mono text-gray-200">{visitors.topPaths[0].path}</span>
+                <span className="text-cyan-400 font-semibold">({visitors.topPaths[0].count})</span>
+              </div>
+            </>
+          )}
+        </div>
       </div>
 
       {/* Quick Actions */}
