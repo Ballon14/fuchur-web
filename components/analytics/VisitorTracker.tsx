@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 
 const STORAGE_KEY = "fuchur_visitor_sid";
+const VISIT_COUNTED_KEY = "fuchur_visit_counted";
 
 function getOrCreateSessionId(): string {
   if (typeof window === "undefined") return "";
@@ -34,12 +35,34 @@ export function VisitorTracker() {
     const sid = getOrCreateSessionId();
     if (!sid) return;
 
+    let isNewVisit = false;
+    try {
+      if (!window.sessionStorage.getItem(VISIT_COUNTED_KEY)) {
+        isNewVisit = true;
+        window.sessionStorage.setItem(VISIT_COUNTED_KEY, "1");
+      }
+    } catch {
+      // ignore storage error
+    }
+
     fetch("/api/visitors", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sessionId: sid, path: pathname, isNavigation: true }),
+      body: JSON.stringify({
+        sessionId: sid,
+        path: pathname,
+        isNavigation: true,
+        isNewVisit,
+      }),
       keepalive: true,
-    }).catch(() => {});
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) {
+          window.dispatchEvent(new CustomEvent("fuchur:visitor-stats", { detail: data }));
+        }
+      })
+      .catch(() => {});
   }, [pathname]);
 
   useEffect(() => {
@@ -57,7 +80,14 @@ export function VisitorTracker() {
           isNavigation: false,
         }),
         keepalive: true,
-      }).catch(() => {});
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data) {
+            window.dispatchEvent(new CustomEvent("fuchur:visitor-stats", { detail: data }));
+          }
+        })
+        .catch(() => {});
     };
 
     const timer = setInterval(sendHeartbeat, 20_000);

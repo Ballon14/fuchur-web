@@ -165,18 +165,22 @@ export default function AdminOverviewPage() {
 
         <div className="flex items-center gap-6">
           <div>
-            <p className="text-[11px] uppercase tracking-wider text-gray-500">Sedang Online</p>
-            <p className="text-xl font-bold text-cyan-400">{visitors?.onlineCount ?? 0}</p>
+            <p className="text-[11px] uppercase tracking-wider text-gray-500">Total Kunjungan</p>
+            <p className="text-xl font-bold text-white">
+              {(visitors?.totalVisits ?? 0).toLocaleString("id-ID")}
+            </p>
           </div>
           <div className="h-8 w-px bg-white/10" />
           <div>
-            <p className="text-[11px] uppercase tracking-wider text-gray-500">Total Sesi</p>
-            <p className="text-xl font-bold text-white">{visitors?.totalSessions ?? 0}</p>
+            <p className="text-[11px] uppercase tracking-wider text-gray-500">Sedang Online</p>
+            <p className="text-xl font-bold text-cyan-400">{visitors?.onlineCount ?? 0}</p>
           </div>
           <div className="h-8 w-px bg-white/10 hidden sm:block" />
           <div className="hidden sm:block">
             <p className="text-[11px] uppercase tracking-wider text-gray-500">Page Views</p>
-            <p className="text-xl font-bold text-indigo-400">{visitors?.totalPageViews ?? 0}</p>
+            <p className="text-xl font-bold text-indigo-400">
+              {(visitors?.totalPageViews ?? 0).toLocaleString("id-ID")}
+            </p>
           </div>
           {visitors && visitors.topPaths.length > 0 && (
             <>

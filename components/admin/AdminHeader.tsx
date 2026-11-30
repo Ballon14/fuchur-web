@@ -47,6 +47,7 @@ export function AdminHeader() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [broadcastOpen, setBroadcastOpen] = useState(false);
   const [onlineVisitors, setOnlineVisitors] = useState<number>(0);
+  const [totalVisits, setTotalVisits] = useState<number>(0);
   const pathname = usePathname();
   const { signOut } = useAuth();
 
@@ -56,6 +57,9 @@ export function AdminHeader() {
       .then((data) => {
         if (typeof data?.onlineCount === "number") {
           setOnlineVisitors(data.onlineCount);
+        }
+        if (typeof data?.totalVisits === "number") {
+          setTotalVisits(data.totalVisits);
         }
       })
       .catch(() => {});
@@ -101,10 +105,12 @@ export function AdminHeader() {
           <div className="flex items-center gap-2">
             {/* Live Visitor Counter */}
             <div
-              title="Pengunjung aktif di website saat ini"
+              title="Total kunjungan website & pengunjung aktif saat ini"
               className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-[11px] font-medium text-cyan-300"
             >
               <Eye size={12} className="text-cyan-400" />
+              <span>{totalVisits.toLocaleString("id-ID")} Visits</span>
+              <span className="text-cyan-500/70">·</span>
               <span>{onlineVisitors} Online</span>
             </div>
 

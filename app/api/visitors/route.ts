@@ -14,7 +14,15 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   try {
     const raw = await request.text();
-    const body = raw ? (JSON.parse(raw) as { sessionId?: string; path?: string; isNavigation?: boolean; leave?: boolean }) : {};
+    const body = raw
+      ? (JSON.parse(raw) as {
+          sessionId?: string;
+          path?: string;
+          isNavigation?: boolean;
+          isNewVisit?: boolean;
+          leave?: boolean;
+        })
+      : {};
     const sessionId = typeof body.sessionId === "string" ? body.sessionId.trim() : "";
 
     if (!sessionId) {
@@ -26,7 +34,12 @@ export async function POST(request: NextRequest) {
     }
 
     const path = typeof body.path === "string" ? body.path : "/";
-    const stats = recordVisitorHeartbeat(sessionId, path, Boolean(body.isNavigation));
+    const stats = recordVisitorHeartbeat(
+      sessionId,
+      path,
+      Boolean(body.isNavigation),
+      Boolean(body.isNewVisit)
+    );
     return NextResponse.json(stats);
   } catch {
     return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
