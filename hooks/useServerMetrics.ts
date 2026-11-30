@@ -5,7 +5,7 @@ import type { ServerMetricRow } from "@/types/database.types";
 
 export function useServerMetrics(serverId: string, isRunning = true) {
   const [metrics, setMetrics] = useState<ServerMetricRow[]>([]);
-  const [source, setSource] = useState<"proxmox" | "supabase">("supabase");
+  const [source, setSource] = useState<"vm" | "supabase">("supabase");
   const [loading, setLoading] = useState(Boolean(serverId));
 
   useEffect(() => {
@@ -20,7 +20,7 @@ export function useServerMetrics(serverId: string, isRunning = true) {
           if (Array.isArray(data.metrics)) {
             setMetrics(data.metrics);
           }
-          if (data.source === "proxmox" || data.source === "supabase") {
+          if (data.source === "vm" || data.source === "supabase") {
             setSource(data.source);
           }
           setLoading(false);

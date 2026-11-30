@@ -13,7 +13,7 @@ import type { ServerMetricRow } from "@/types/database.types";
 
 interface MetricsChartProps {
   metrics: ServerMetricRow[];
-  source?: "proxmox" | "supabase";
+  source?: "vm" | "supabase";
 }
 
 export function MetricsChart({ metrics, source }: MetricsChartProps) {
@@ -56,9 +56,9 @@ export function MetricsChart({ metrics, source }: MetricsChartProps) {
           <div>
             <h3 className="text-white font-semibold text-sm flex items-center gap-2">
               CPU & Memory Utilization
-              {source === "proxmox" && (
+              {source === "vm" && (
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
-                  LIVE PROXMOX
+                  LIVE VM
                 </span>
               )}
             </h3>
