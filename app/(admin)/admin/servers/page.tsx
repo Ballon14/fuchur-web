@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Bell, Check, Copy, Search, Server } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Bell, Check, Copy, Cpu, RefreshCw, Search, Server } from "lucide-react";
 import { AdminGuardShell } from "@/components/admin/AdminGuardShell";
 import { BroadcastModal } from "@/components/admin/BroadcastModal";
 import { useAdminData } from "@/hooks/useAdminData";
@@ -10,6 +10,19 @@ import { cn, getStatusBg, getStatusColor } from "@/lib/utils";
 
 const STATUS_FILTERS = ["all", "running", "stopped", "provisioning", "suspended", "error"] as const;
 
+interface ProxmoxVmItem {
+  vmid: number;
+  name?: string;
+  node: string;
+  status: string;
+  type: string;
+  template?: number;
+  cpu?: number;
+  maxcpu?: number;
+  mem?: number;
+  maxmem?: number;
+}
+
 export default function AdminServersPage() {
   const { loading, forbidden, dbWarning, servers, setServers, profiles } = useAdminData();
   const [searchTerm, setSearchTerm] = useState("");
@@ -17,6 +30,34 @@ export default function AdminServersPage() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [notifTargetUserId, setNotifTargetUserId] = useState<string | null>(null);
+  const [pveVms, setPveVms] = useState<ProxmoxVmItem[]>([]);
+  const [pveLoading, setPveLoading] = useState(false);
+
+  const loadProxmox = useCallback(async () => {
+    setPveLoading(true);
+    try {
+      const res = await fetch("/api/admin/proxmox");
+      const data = await res.json();
+      if (Array.isArray(data.vms)) setPveVms(data.vms);
+    } catch {
+      // non-fatal
+    } finally {
+      setPveLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/admin/proxmox")
+      .then((res) => res.json())
+      .then((data) => {
+        if (!cancelled && Array.isArray(data.vms)) setPveVms(data.vms);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleServerStatusChange = async (serverId: string, status: ServerRow["status"]) => {
     setNotice(null);
@@ -213,6 +254,94 @@ export default function AdminServersPage() {
             )}
           </tbody>
         </table>
+      </div>
+
+      {/* Live Proxmox Cluster Inventory */}
+      <div className="space-y-3 pt-2">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-bold text-white flex items-center gap-2">
+              <Cpu size={16} className="text-violet-400" />
+              Proxmox Cluster Live Inventory
+            </h2>
+            <p className="text-xs text-gray-500">
+              Data langsung dari cluster Purworejo ({pveVms.filter((v) => v.status === "running").length} running / {pveVms.length} total VM & template)
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={loadProxmox}
+            disabled={pveLoading}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1a2234] border border-white/10 hover:border-white/20 text-xs font-medium text-gray-300 hover:text-white cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw size={12} className={pveLoading ? "animate-spin" : ""} />
+            Refresh
+          </button>
+        </div>
+
+        <div className="rounded-2xl border border-white/8 overflow-x-auto shadow-sm">
+          <table className="w-full min-w-[740px] text-left">
+            <thead className="bg-[#1a2234] border-b border-white/8">
+              <tr>
+                <th className="px-6 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">VMID</th>
+                <th className="px-6 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">Nama VM</th>
+                <th className="px-6 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">Node</th>
+                <th className="px-6 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">CPU & RAM</th>
+                <th className="px-6 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/5 bg-[#111827]">
+              {pveVms
+                .filter(
+                  (v) =>
+                    !q ||
+                    (v.name ?? "").toLowerCase().includes(q) ||
+                    String(v.vmid).includes(q) ||
+                    v.node.toLowerCase().includes(q)
+                )
+                .sort((a, b) => a.vmid - b.vmid)
+                .map((vm) => {
+                  const cpuPct = Math.round((vm.cpu ?? 0) * 100);
+                  const memUsedGb = ((vm.mem ?? 0) / 1024 ** 3).toFixed(1);
+                  const memMaxGb = ((vm.maxmem ?? 0) / 1024 ** 3).toFixed(1);
+                  return (
+                    <tr key={vm.vmid} className="hover:bg-white/2 transition-colors">
+                      <td className="px-6 py-3.5 font-mono text-xs text-gray-400">{vm.vmid}</td>
+                      <td className="px-6 py-3.5">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-semibold text-white">
+                            {vm.name || `VM ${vm.vmid}`}
+                          </span>
+                          {vm.template === 1 && (
+                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-violet-500/15 text-violet-300 border border-violet-500/25">
+                              Template
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-6 py-3.5 text-xs font-mono text-gray-300">{vm.node}</td>
+                      <td className="px-6 py-3.5 text-xs text-gray-300">
+                        {vm.maxcpu ?? 1} vCPU ({cpuPct}%) · {memUsedGb}/{memMaxGb} GB
+                      </td>
+                      <td className="px-6 py-3.5">
+                        <span
+                          className={cn(
+                            "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border capitalize",
+                            vm.status === "running"
+                              ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/25"
+                              : "bg-white/5 text-gray-400 border-white/10"
+                          )}
+                        >
+                          <span className="w-1.5 h-1.5 rounded-full bg-current opacity-80" />
+                          {vm.status}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <BroadcastModal

@@ -24,6 +24,19 @@ interface ProxmoxNodeItem {
   maxcpu: number;
   mem: number;
   maxmem: number;
+  uptime?: number;
+}
+
+interface ProxmoxVmItem {
+  vmid: number;
+  name?: string;
+  node: string;
+  status: string;
+  template?: number;
+  cpu?: number;
+  maxcpu?: number;
+  mem?: number;
+  maxmem?: number;
 }
 
 interface AdminOverviewViewProps {
@@ -43,7 +56,7 @@ const TOOLTIP_STYLE = {
 
 export function AdminOverviewView({ servers, orders, tickets }: AdminOverviewViewProps) {
   const [pveNodes, setPveNodes] = useState<ProxmoxNodeItem[]>([]);
-  const [pveVmCount, setPveVmCount] = useState<number>(0);
+  const [pveVms, setPveVms] = useState<ProxmoxVmItem[]>([]);
   const [pveError, setPveError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -51,18 +64,31 @@ export function AdminOverviewView({ servers, orders, tickets }: AdminOverviewVie
       .then((res) => res.json())
       .then((data) => {
         if (Array.isArray(data.nodes)) setPveNodes(data.nodes);
-        if (Array.isArray(data.vms)) setPveVmCount(data.vms.length);
+        if (Array.isArray(data.vms)) setPveVms(data.vms);
         if (data.error) setPveError(data.error);
       })
       .catch(() => {});
   }, []);
 
-  const serverStatusChartData = [
-    { name: "Running", count: servers.filter((s) => s.status === "running").length },
-    { name: "Provision", count: servers.filter((s) => s.status === "provisioning").length },
-    { name: "Stopped", count: servers.filter((s) => s.status === "stopped").length },
-    { name: "Suspended", count: servers.filter((s) => s.status === "suspended").length },
-  ];
+  const pveVmCount = pveVms.length;
+  const pveRunning = pveVms.filter((v) => v.status === "running" && !v.template).length;
+  const pveStopped = pveVms.filter((v) => v.status === "stopped" && !v.template).length;
+  const pveTemplates = pveVms.filter((v) => v.template === 1).length;
+
+  const serverStatusChartData =
+    pveVms.length > 0
+      ? [
+          { name: "Running", count: pveRunning },
+          { name: "Stopped", count: pveStopped },
+          { name: "Template", count: pveTemplates },
+          { name: "Billing VPS", count: servers.length },
+        ]
+      : [
+          { name: "Running", count: servers.filter((s) => s.status === "running").length },
+          { name: "Provision", count: servers.filter((s) => s.status === "provisioning").length },
+          { name: "Stopped", count: servers.filter((s) => s.status === "stopped").length },
+          { name: "Suspended", count: servers.filter((s) => s.status === "suspended").length },
+        ];
 
   const revenueData =
     orders.length > 0
@@ -189,36 +215,67 @@ export function AdminOverviewView({ servers, orders, tickets }: AdminOverviewVie
         )}
 
         {pveNodes.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {pveNodes.map((n) => {
-              const cpuPct = Math.round((n.cpu ?? 0) * 100);
-              const memUsedGb = ((n.mem ?? 0) / 1024 ** 3).toFixed(1);
-              const memMaxGb = ((n.maxmem ?? 1) / 1024 ** 3).toFixed(1);
+              const cpuPct = Math.min(100, Math.round((n.cpu ?? 0) * 100));
+              const memUsedGb = (n.mem ?? 0) / 1024 ** 3;
+              const memMaxGb = Math.max(0.1, (n.maxmem ?? 1) / 1024 ** 3);
+              const memPct = Math.min(100, Math.round((memUsedGb / memMaxGb) * 100));
+              const nodeRunningVms = pveVms.filter((v) => v.node === n.node && v.status === "running").length;
+              const nodeTotalVms = pveVms.filter((v) => v.node === n.node).length;
+              const uptimeDays = n.uptime ? Math.floor(n.uptime / 86400) : 0;
+              const uptimeHours = n.uptime ? Math.floor((n.uptime % 86400) / 3600) : 0;
+
               return (
                 <div
                   key={n.node}
-                  className="rounded-xl bg-[#111827] border border-white/8 p-4 flex items-center justify-between"
+                  className="rounded-xl bg-[#111827] border border-white/8 p-5 space-y-3"
                 >
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-lg bg-violet-500/10 border border-violet-500/20 flex items-center justify-center">
-                      <Cpu size={15} className="text-violet-400" />
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-lg bg-violet-500/10 border border-violet-500/20 flex items-center justify-center">
+                        <Cpu size={15} className="text-violet-400" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold text-white">Node {n.node}</p>
+                        <p className="text-xs text-gray-500">
+                          {nodeRunningVms} running / {nodeTotalVms} total VM · Uptime {uptimeDays}d {uptimeHours}h
+                        </p>
+                      </div>
+                    </div>
+                    <span
+                      className={`text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full border ${
+                        n.status === "online"
+                          ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/25"
+                          : "bg-rose-500/15 text-rose-400 border-rose-500/25"
+                      }`}
+                    >
+                      {n.status}
+                    </span>
+                  </div>
+
+                  <div className="space-y-2 pt-1">
+                    <div>
+                      <div className="flex justify-between text-[11px] text-gray-400 mb-1">
+                        <span>CPU ({n.maxcpu} cores)</span>
+                        <span className="font-mono text-white">{cpuPct}%</span>
+                      </div>
+                      <div className="h-1.5 rounded-full bg-white/6 overflow-hidden">
+                        <div className="h-full rounded-full bg-violet-500" style={{ width: `${cpuPct}%` }} />
+                      </div>
                     </div>
                     <div>
-                      <p className="text-sm font-semibold text-white">Node {n.node}</p>
-                      <p className="text-xs text-gray-500">
-                        CPU {cpuPct}% ({n.maxcpu} cores) · RAM {memUsedGb}/{memMaxGb} GB
-                      </p>
+                      <div className="flex justify-between text-[11px] text-gray-400 mb-1">
+                        <span>RAM</span>
+                        <span className="font-mono text-white">
+                          {memUsedGb.toFixed(1)} / {memMaxGb.toFixed(1)} GB ({memPct}%)
+                        </span>
+                      </div>
+                      <div className="h-1.5 rounded-full bg-white/6 overflow-hidden">
+                        <div className="h-full rounded-full bg-emerald-500" style={{ width: `${memPct}%` }} />
+                      </div>
                     </div>
                   </div>
-                  <span
-                    className={`text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full border ${
-                      n.status === "online"
-                        ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/25"
-                        : "bg-rose-500/15 text-rose-400 border-rose-500/25"
-                    }`}
-                  >
-                    {n.status}
-                  </span>
                 </div>
               );
             })}
