@@ -94,15 +94,21 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: msg }, { status: 500 });
     }
 
-    const snap = await createMidtransSnapTransaction({
-      orderId: order.id,
-      amount,
-      planName: `FuchurCloud ${planName} VPS (${billingCycle})`,
-      description: `${vcpu} vCPU · ${ramGb}GB RAM · ${storageGb}GB NVMe · ${location} · ${os}`,
-      customerName,
-      customerEmail: userEmail,
-      finishUrl: `${appUrl}/checkout/success?orderId=${order.id}&gateway=midtrans`,
-    });
+    let snap;
+    try {
+      snap = await createMidtransSnapTransaction({
+        orderId: order.id,
+        amount,
+        planName: `FuchurCloud ${planName} VPS (${billingCycle})`,
+        description: `${vcpu} vCPU · ${ramGb}GB RAM · ${storageGb}GB NVMe · ${location} · ${os}`,
+        customerName,
+        customerEmail: userEmail,
+        finishUrl: `${appUrl}/checkout/success?orderId=${order.id}&gateway=midtrans`,
+      });
+    } catch (snapErr) {
+      await supabase.from("orders").delete().eq("id", order.id);
+      throw snapErr;
+    }
 
     await supabase
       .from("orders")

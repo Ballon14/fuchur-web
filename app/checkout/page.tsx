@@ -209,9 +209,23 @@ function CheckoutContent() {
         </motion.div>
 
         {error && (
-          <div className="mb-6 p-4 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-sm flex items-center gap-3">
-            <AlertCircle size={18} className="shrink-0" />
-            <span>{error}</span>
+          <div className="mb-6 p-4 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-sm flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <AlertCircle size={18} className="shrink-0" />
+              <span>{error}</span>
+            </div>
+            {gateway === "midtrans" && error.toLowerCase().includes("midtrans") && (
+              <button
+                type="button"
+                onClick={() => {
+                  setGateway("stripe");
+                  setError(null);
+                }}
+                className="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white cursor-pointer transition-colors"
+              >
+                Pindah ke Instant Sandbox
+              </button>
+            )}
           </div>
         )}
 
