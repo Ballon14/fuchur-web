@@ -5,6 +5,7 @@ import { Bell, Check, Copy, Cpu, RefreshCw, Search, Server } from "lucide-react"
 import { AdminGuardShell } from "@/components/admin/AdminGuardShell";
 import { BroadcastModal } from "@/components/admin/BroadcastModal";
 import { useAdminData } from "@/hooks/useAdminData";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 import type { ServerRow } from "@/types/database.types";
 import { cn, getStatusBg, getStatusColor } from "@/lib/utils";
 
@@ -45,6 +46,13 @@ export default function AdminServersPage() {
       setPveLoading(false);
     }
   }, []);
+
+  useRealtimeSync({
+    scope: "admin",
+    channels: ["servers"],
+    enabled: !forbidden,
+    onSync: loadProxmox,
+  });
 
   useEffect(() => {
     let cancelled = false;
