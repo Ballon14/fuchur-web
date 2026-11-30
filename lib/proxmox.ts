@@ -56,7 +56,8 @@ function rawProxmoxHttp<T = unknown>(
   method: "GET" | "POST" | "PUT" | "DELETE",
   apiPath: string,
   headers: Record<string, string>,
-  body?: Record<string, string | number | boolean>
+  body?: Record<string, string | number | boolean>,
+  timeoutMs = 15_000
 ): Promise<{ status: number; data: T }> {
   const baseUrl = process.env.PROXMOX_API_URL?.trim().replace(/\/+$/, "");
   if (!baseUrl) {
@@ -77,7 +78,7 @@ function rawProxmoxHttp<T = unknown>(
       url,
       {
         method,
-        timeout: 8000,
+        timeout: timeoutMs,
         rejectUnauthorized: isHttps ? !allowInsecure : undefined,
         headers: {
           ...headers,
@@ -166,7 +167,8 @@ async function getTicketAuth(): Promise<CachedTicket> {
 async function proxmoxRequest<T = unknown>(
   method: "GET" | "POST" | "PUT" | "DELETE",
   apiPath: string,
-  body?: Record<string, string | number | boolean>
+  body?: Record<string, string | number | boolean>,
+  timeoutMs = 15_000
 ): Promise<T> {
   const tokenId = process.env.PROXMOX_TOKEN_ID?.trim();
   const tokenSecret = process.env.PROXMOX_TOKEN_SECRET?.trim();
@@ -176,7 +178,8 @@ async function proxmoxRequest<T = unknown>(
       method,
       apiPath,
       { Authorization: `PVEAPIToken=${tokenId}=${tokenSecret}` },
-      body
+      body,
+      timeoutMs
     );
     return res.data;
   }
@@ -190,7 +193,8 @@ async function proxmoxRequest<T = unknown>(
         Cookie: `PVEAuthCookie=${auth.ticket}`,
         ...(method !== "GET" ? { CSRFPreventionToken: auth.csrf } : {}),
       },
-      body
+      body,
+      timeoutMs
     );
     return res.data;
   } catch (err) {
@@ -205,12 +209,32 @@ async function proxmoxRequest<T = unknown>(
           Cookie: `PVEAuthCookie=${auth.ticket}`,
           ...(method !== "GET" ? { CSRFPreventionToken: auth.csrf } : {}),
         },
-        body
+        body,
+        timeoutMs
       );
       return retry.data;
     }
     throw err;
   }
+}
+
+async function waitForProxmoxTask(node: string, upid: string, maxWaitMs = 90_000): Promise<void> {
+  if (!upid || typeof upid !== "string" || !upid.startsWith("UPID:")) return;
+  const deadline = Date.now() + maxWaitMs;
+  while (Date.now() < deadline) {
+    const status = await proxmoxRequest<{ status: string; exitstatus?: string }>(
+      "GET",
+      `/nodes/${encodeURIComponent(node)}/tasks/${encodeURIComponent(upid)}/status`
+    );
+    if (status.status === "stopped") {
+      if (status.exitstatus && status.exitstatus !== "OK") {
+        throw new Error(`Proxmox task failed: ${status.exitstatus}`);
+      }
+      return;
+    }
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+  throw new Error("Proxmox clone task timed out");
 }
 
 export async function getProxmoxClusterNodes(): Promise<ProxmoxNodeInfo[]> {
@@ -243,22 +267,38 @@ export async function provisionProxmoxVm(params: {
   ramGb: number;
 }): Promise<{ node: string; vmid: number }> {
   const node = await pickBestClusterNode();
-  const templateVmid = Number(process.env.PROXMOX_TEMPLATE_VMID || "9000");
+  const templateVmid = Number(process.env.PROXMOX_TEMPLATE_VMID || "1000");
   const nextIdRaw = await proxmoxRequest<string | number>("GET", "/cluster/nextid");
   const vmid = Number(nextIdRaw);
 
-  await proxmoxRequest("POST", `/nodes/${encodeURIComponent(node)}/qemu/${templateVmid}/clone`, {
-    newid: vmid,
-    name: params.hostname,
-    full: 1,
-  });
+  const cloneUpid = await proxmoxRequest<string>(
+    "POST",
+    `/nodes/${encodeURIComponent(node)}/qemu/${templateVmid}/clone`,
+    {
+      newid: vmid,
+      name: params.hostname,
+      full: 1,
+    },
+    120_000
+  );
+  await waitForProxmoxTask(node, cloneUpid);
 
-  await proxmoxRequest("POST", `/nodes/${encodeURIComponent(node)}/qemu/${vmid}/config`, {
-    cores: params.vcpu,
-    memory: params.ramGb * 1024,
-  });
+  await proxmoxRequest(
+    "POST",
+    `/nodes/${encodeURIComponent(node)}/qemu/${vmid}/config`,
+    {
+      cores: params.vcpu,
+      memory: params.ramGb * 1024,
+    },
+    30_000
+  );
 
-  await proxmoxRequest("POST", `/nodes/${encodeURIComponent(node)}/qemu/${vmid}/status/start`);
+  await proxmoxRequest(
+    "POST",
+    `/nodes/${encodeURIComponent(node)}/qemu/${vmid}/status/start`,
+    undefined,
+    30_000
+  );
 
   return { node, vmid };
 }
