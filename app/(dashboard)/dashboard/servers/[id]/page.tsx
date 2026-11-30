@@ -150,7 +150,7 @@ export default function ServerDetailPage() {
   const latest = metrics[metrics.length - 1];
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6">
+    <div className={cn("mx-auto space-y-6", tab === "console" ? "w-full max-w-none" : "max-w-7xl")}>
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4">

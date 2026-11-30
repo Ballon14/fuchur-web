@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { RotateCw, Terminal as TerminalIcon } from "lucide-react";
+import { Maximize2, Minimize2, RotateCw, Terminal as TerminalIcon } from "lucide-react";
 import "@xterm/xterm/css/xterm.css";
 
 interface XtermConsoleProps {
@@ -31,6 +31,7 @@ export function XtermConsole({
   const [mode, setMode] = useState<"connecting" | "wss" | "ssh" | "error">("connecting");
   const [activeIp, setActiveIp] = useState<string | null>(ipAddress);
   const [activeUser, setActiveUser] = useState<string>("root");
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [reconnectSeed, setReconnectSeed] = useState(0);
 
   useEffect(() => {
@@ -351,8 +352,14 @@ export function XtermConsole({
   }, [serverId, hostname, ipAddress, os, reconnectSeed]);
 
   return (
-    <div className="glass rounded-2xl border border-white/[0.08] overflow-hidden">
-      <div className="px-4 py-3 bg-[#090d16] border-b border-white/[0.06] flex items-center justify-between gap-3">
+    <div
+      className={
+        isFullscreen
+          ? "fixed inset-0 z-50 flex flex-col bg-[#02050d]"
+          : "glass rounded-2xl border border-white/[0.08] overflow-hidden flex flex-col"
+      }
+    >
+      <div className="px-4 py-3 bg-[#090d16] border-b border-white/[0.06] flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           <span className="w-3 h-3 rounded-full bg-rose-500/80 shrink-0" />
           <span className="w-3 h-3 rounded-full bg-amber-500/80 shrink-0" />
@@ -363,7 +370,7 @@ export function XtermConsole({
           </span>
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           <span
             className={`text-[10px] font-mono px-2.5 py-0.5 rounded-full border ${
               mode === "wss" || mode === "ssh"
@@ -389,10 +396,31 @@ export function XtermConsole({
             <RotateCw size={11} />
             Reconnect
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              setIsFullscreen((v) => !v);
+              setTimeout(() => window.dispatchEvent(new Event("resize")), 50);
+            }}
+            title={isFullscreen ? "Keluar Fullscreen" : "Buka 1 Layar Penuh"}
+            className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-lg bg-violet-600/20 hover:bg-violet-600/35 border border-violet-500/30 text-violet-200 hover:text-white cursor-pointer transition-colors"
+          >
+            {isFullscreen ? <Minimize2 size={11} /> : <Maximize2 size={11} />}
+            <span className="hidden sm:inline">
+              {isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+            </span>
+          </button>
         </div>
       </div>
 
-      <div ref={containerRef} className="h-[380px] w-full bg-[#02050d] p-2" />
+      <div
+        ref={containerRef}
+        className={
+          isFullscreen
+            ? "flex-1 w-full bg-[#02050d] p-3 overflow-hidden"
+            : "h-[65vh] min-h-[520px] w-full bg-[#02050d] p-2 overflow-hidden"
+        }
+      />
     </div>
   );
 }
