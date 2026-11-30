@@ -68,6 +68,8 @@ function connectSshWithFallback({ host, users, password }) {
           username,
           password,
           readyTimeout: 8000,
+          keepaliveInterval: 15000,
+          keepaliveCountMax: 6,
         });
     };
 
@@ -96,6 +98,12 @@ wss.on("connection", async (ws, req) => {
 
   let sshConn = null;
   let sshStream = null;
+
+  const wsHeartbeat = setInterval(() => {
+    if (ws.readyState === ws.OPEN) {
+      ws.ping();
+    }
+  }, 25_000);
 
   try {
     const { conn, username } = await connectSshWithFallback({
@@ -147,10 +155,12 @@ wss.on("connection", async (ws, req) => {
     });
 
     ws.on("close", () => {
+      clearInterval(wsHeartbeat);
       sshStream?.close();
       sshConn?.end();
     });
   } catch (err) {
+    clearInterval(wsHeartbeat);
     ws.send(
       `\r\n\x1b[31m✗ SSH connection failed to ${payload.ipAddress}:22 — ${
         err instanceof Error ? err.message : "Unknown error"

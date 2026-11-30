@@ -28,9 +28,13 @@ export function XtermConsole({
 }: XtermConsoleProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const onIpResolvedRef = useRef(onIpResolved);
+  const metaRef = useRef({ hostname, ipAddress, os });
   useEffect(() => {
     onIpResolvedRef.current = onIpResolved;
   }, [onIpResolved]);
+  useEffect(() => {
+    metaRef.current = { hostname, ipAddress, os };
+  }, [hostname, ipAddress, os]);
   const [mode, setMode] = useState<"connecting" | "wss" | "ssh" | "error">("connecting");
   const [activeIp, setActiveIp] = useState<string | null>(ipAddress);
   const [activeUser, setActiveUser] = useState<string>("root");
@@ -92,8 +96,10 @@ export function XtermConsole({
       });
       resizeObserver.observe(el);
 
+      const { hostname: curHostname, ipAddress: curIp, os: curOs } = metaRef.current;
       term.writeln("\x1b[36mFuchurCloud WebSSH (xterm.js)\x1b[0m — Purworejo Datacenter");
-      term.writeln(`\x1b[90mTarget: ${hostname} (${os ?? "Debian / Ubuntu"})\x1b[0m`);
+      term.writeln(`\x1b[90mTarget: ${curHostname} (${curOs ?? "Debian / Ubuntu"})\x1b[0m`);
+      if (curIp) setActiveIp(curIp);
 
       // 1. Try live WebSocket SSH PTY bridge if NEXT_PUBLIC_SSH_WS_URL is configured
       try {
@@ -168,7 +174,7 @@ export function XtermConsole({
       let asRoot = false;
       let cwd = "~";
       const prompt = () =>
-        `\x1b[35m${asRoot ? "root" : sshUser}@${hostname}\x1b[0m:\x1b[34m${cwd}\x1b[0m# `;
+        `\x1b[35m${asRoot ? "root" : sshUser}@${curHostname}\x1b[0m:\x1b[34m${cwd}\x1b[0m# `;
 
       term.writeln("\x1b[90mMenghubungkan SSH ke VM...\x1b[0m");
       try {
@@ -191,7 +197,7 @@ export function XtermConsole({
             setActiveUser(probeData.username);
           }
           term.writeln(
-            `\x1b[32m✓ SSH terhubung ke ${sshUser}@${probeData.ipAddress ?? hostname}:22\x1b[0m`
+            `\x1b[32m✓ SSH terhubung ke ${sshUser}@${probeData.ipAddress ?? curHostname}:22\x1b[0m`
           );
           if (probeData.stdout) {
             term.writeln(`\x1b[90m${String(probeData.stdout).trim().replace(/\n/g, " · ")}\x1b[0m`);
@@ -352,7 +358,7 @@ export function XtermConsole({
       ws?.close();
       termInstance?.dispose();
     };
-  }, [serverId, hostname, ipAddress, os, reconnectSeed]);
+  }, [serverId, reconnectSeed]);
 
   const expanded = fullPage || isFullscreen;
 
