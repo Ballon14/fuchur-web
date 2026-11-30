@@ -22,6 +22,7 @@ import type { ServerRow } from "@/types/database.types";
 import { useServerMetrics } from "@/hooks/useServerMetrics";
 import { MetricsChart } from "@/components/dashboard/MetricsChart";
 import { XtermConsole } from "@/components/dashboard/XtermConsole";
+import { useToast } from "@/components/ui/ToastProvider";
 import { cn, formatDate, getStatusBg, getStatusColor } from "@/lib/utils";
 
 type TabType = "overview" | "metrics" | "console" | "settings";
@@ -42,8 +43,8 @@ export default function ServerDetailPage() {
   // Settings form state
   const [newHostname, setNewHostname] = useState("");
   const [reinstallOs, setReinstallOs] = useState("Ubuntu 24.04 LTS");
-  const [notice, setNotice] = useState<string | null>(null);
   const [elapsedSec, setElapsedSec] = useState(0);
+  const toast = useToast();
 
   const { metrics, source: metricsSource } = useServerMetrics(serverId, server?.status === "running");
 
@@ -57,7 +58,7 @@ export default function ServerDetailPage() {
           if (data?.server) {
             setServer(data.server);
             if (data.server.status === "running") {
-              setNotice("VM selesai di-clone dan sudah aktif (running)!");
+              toast.success("VM selesai di-clone dan sudah aktif (running)!");
             }
           }
         })
@@ -67,7 +68,7 @@ export default function ServerDetailPage() {
       clearInterval(tick);
       clearInterval(poll);
     };
-  }, [server?.status, serverId]);
+  }, [server?.status, serverId, toast]);
 
   useEffect(() => {
     fetch(`/api/servers/${serverId}`)
@@ -85,7 +86,6 @@ export default function ServerDetailPage() {
 
   const runAction = async (action: "start" | "stop" | "restart" | "reinstall", os?: string) => {
     setActionBusy(true);
-    setNotice(null);
     const res = await fetch(`/api/servers/${serverId}/action`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -94,7 +94,10 @@ export default function ServerDetailPage() {
     if (res.ok) {
       const data = await res.json();
       setServer(data.server);
-      setNotice(`Server action '${action}' executed successfully.`);
+      toast.success(`Aksi server '${action}' berhasil dijalankan.`);
+    } else {
+      const err = await res.json().catch(() => ({}));
+      toast.error(err.error ?? `Gagal menjalankan aksi '${action}'.`);
     }
     setActionBusy(false);
   };
@@ -102,7 +105,6 @@ export default function ServerDetailPage() {
   const handleRename = async (e: React.FormEvent) => {
     e.preventDefault();
     setActionBusy(true);
-    setNotice(null);
     const res = await fetch(`/api/servers/${serverId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -111,7 +113,10 @@ export default function ServerDetailPage() {
     if (res.ok) {
       const data = await res.json();
       setServer(data.server);
-      setNotice("Hostname updated.");
+      toast.success("Hostname server berhasil diperbarui.");
+    } else {
+      const err = await res.json().catch(() => ({}));
+      toast.error(err.error ?? "Gagal memperbarui hostname.");
     }
     setActionBusy(false);
   };
@@ -120,7 +125,10 @@ export default function ServerDetailPage() {
     setActionBusy(true);
     const res = await fetch(`/api/servers/${serverId}`, { method: "DELETE" });
     if (res.ok) {
+      toast.success("Server berhasil dihapus.");
       router.push("/dashboard/servers");
+    } else {
+      toast.error("Gagal menghapus server.");
     }
     setActionBusy(false);
   };
@@ -129,6 +137,7 @@ export default function ServerDetailPage() {
     if (!server?.ip_address) return;
     navigator.clipboard.writeText(server.ip_address);
     setCopiedIp(true);
+    toast.info(`IP ${server.ip_address} disalin ke clipboard.`);
     setTimeout(() => setCopiedIp(false), 1500);
   };
 
@@ -208,12 +217,6 @@ export default function ServerDetailPage() {
           </button>
         </div>
       </div>
-
-      {notice && (
-        <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs">
-          {notice}
-        </div>
-      )}
 
       {server.status === "provisioning" && (
         <div className="glass rounded-2xl border border-amber-500/30 bg-amber-500/5 p-5 space-y-3">

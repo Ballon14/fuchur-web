@@ -1,7 +1,8 @@
 "use client";
 
-import { ReactNode } from "react";
-import { AlertTriangle, Lock, CheckCircle2 } from "lucide-react";
+import { ReactNode, useEffect } from "react";
+import { AlertTriangle, Lock } from "lucide-react";
+import { useToast } from "@/components/ui/ToastProvider";
 
 interface AdminGuardShellProps {
   loading: boolean;
@@ -24,6 +25,16 @@ export function AdminGuardShell({
   rightSlot,
   children,
 }: AdminGuardShellProps) {
+  const toast = useToast();
+
+  useEffect(() => {
+    if (!notice) return;
+    if (notice.startsWith("Gagal") || notice.startsWith("✗")) {
+      toast.error(notice.replace(/^✗\s*/, ""));
+    } else {
+      toast.success(notice.replace(/^✓\s*/, ""));
+    }
+  }, [notice, toast]);
   if (loading) {
     return (
       <div className="max-w-7xl mx-auto space-y-6 animate-pulse">
@@ -87,14 +98,6 @@ export function AdminGuardShell({
             <p className="text-sm font-semibold text-amber-200 mb-0.5">Perlu Konfigurasi Database</p>
             <p className="text-xs text-amber-300/80 leading-relaxed">{dbWarning}</p>
           </div>
-        </div>
-      )}
-
-      {/* Success Notice */}
-      {notice && (
-        <div className="flex items-center gap-3 p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-sm">
-          <CheckCircle2 size={16} className="shrink-0 text-emerald-400" />
-          {notice}
         </div>
       )}
 
