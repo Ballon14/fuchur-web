@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Maximize2, Minimize2, RotateCw, Terminal as TerminalIcon } from "lucide-react";
+import Link from "next/link";
+import { ExternalLink, Maximize2, Minimize2, RotateCw, Terminal as TerminalIcon } from "lucide-react";
 import "@xterm/xterm/css/xterm.css";
 
 interface XtermConsoleProps {
@@ -13,6 +14,7 @@ interface XtermConsoleProps {
   ramGb: number | null;
   storageGb: number | null;
   location: string | null;
+  fullPage?: boolean;
   onIpResolved?: (ip: string) => void;
 }
 
@@ -21,6 +23,7 @@ export function XtermConsole({
   hostname,
   ipAddress,
   os,
+  fullPage = false,
   onIpResolved,
 }: XtermConsoleProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -351,10 +354,12 @@ export function XtermConsole({
     };
   }, [serverId, hostname, ipAddress, os, reconnectSeed]);
 
+  const expanded = fullPage || isFullscreen;
+
   return (
     <div
       className={
-        isFullscreen
+        expanded
           ? "fixed inset-0 z-50 flex flex-col bg-[#02050d]"
           : "glass rounded-2xl border border-white/[0.08] overflow-hidden flex flex-col"
       }
@@ -396,27 +401,41 @@ export function XtermConsole({
             <RotateCw size={11} />
             Reconnect
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              setIsFullscreen((v) => !v);
-              setTimeout(() => window.dispatchEvent(new Event("resize")), 50);
-            }}
-            title={isFullscreen ? "Keluar Fullscreen" : "Buka 1 Layar Penuh"}
-            className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-lg bg-violet-600/20 hover:bg-violet-600/35 border border-violet-500/30 text-violet-200 hover:text-white cursor-pointer transition-colors"
-          >
-            {isFullscreen ? <Minimize2 size={11} /> : <Maximize2 size={11} />}
-            <span className="hidden sm:inline">
-              {isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
-            </span>
-          </button>
+          {!fullPage && (
+            <>
+              <Link
+                href={`/console/${serverId}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Buka Console di Tab Baru"
+                className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-zinc-300 hover:text-white transition-colors"
+              >
+                <ExternalLink size={11} />
+                <span className="hidden sm:inline">Tab Baru</span>
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsFullscreen((v) => !v);
+                  setTimeout(() => window.dispatchEvent(new Event("resize")), 50);
+                }}
+                title={isFullscreen ? "Keluar Fullscreen" : "Buka 1 Layar Penuh"}
+                className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-lg bg-violet-600/20 hover:bg-violet-600/35 border border-violet-500/30 text-violet-200 hover:text-white cursor-pointer transition-colors"
+              >
+                {isFullscreen ? <Minimize2 size={11} /> : <Maximize2 size={11} />}
+                <span className="hidden sm:inline">
+                  {isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+                </span>
+              </button>
+            </>
+          )}
         </div>
       </div>
 
       <div
         ref={containerRef}
         className={
-          isFullscreen
+          expanded
             ? "flex-1 w-full bg-[#02050d] p-3 overflow-hidden"
             : "h-[65vh] min-h-[520px] w-full bg-[#02050d] p-2 overflow-hidden"
         }
