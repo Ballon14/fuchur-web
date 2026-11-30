@@ -13,6 +13,7 @@ interface XtermConsoleProps {
   ramGb: number | null;
   storageGb: number | null;
   location: string | null;
+  onIpResolved?: (ip: string) => void;
 }
 
 export function XtermConsole({
@@ -20,10 +21,16 @@ export function XtermConsole({
   hostname,
   ipAddress,
   os,
+  onIpResolved,
 }: XtermConsoleProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const onIpResolvedRef = useRef(onIpResolved);
+  useEffect(() => {
+    onIpResolvedRef.current = onIpResolved;
+  }, [onIpResolved]);
   const [mode, setMode] = useState<"connecting" | "wss" | "ssh" | "error">("connecting");
   const [activeIp, setActiveIp] = useState<string | null>(ipAddress);
+  const [activeUser, setActiveUser] = useState<string>("root");
   const [reconnectSeed, setReconnectSeed] = useState(0);
 
   useEffect(() => {
@@ -127,9 +134,10 @@ export function XtermConsole({
 
       // 2. Direct SSH via /api/servers/[id]/exec (ssh2)
       let sshUser = "root";
+      let asRoot = false;
       let cwd = "~";
       const prompt = () =>
-        `\x1b[35m${sshUser}@${hostname}\x1b[0m:\x1b[34m${cwd}\x1b[0m# `;
+        `\x1b[35m${asRoot ? "root" : sshUser}@${hostname}\x1b[0m:\x1b[34m${cwd}\x1b[0m# `;
 
       term.writeln("\x1b[90mMenghubungkan SSH ke VM...\x1b[0m");
       try {
@@ -143,8 +151,14 @@ export function XtermConsole({
 
         if (probeRes.ok) {
           setMode("ssh");
-          if (probeData.ipAddress) setActiveIp(probeData.ipAddress);
-          if (probeData.username) sshUser = probeData.username;
+          if (probeData.ipAddress) {
+            setActiveIp(probeData.ipAddress);
+            onIpResolvedRef.current?.(probeData.ipAddress);
+          }
+          if (probeData.username) {
+            sshUser = probeData.username;
+            setActiveUser(probeData.username);
+          }
           term.writeln(
             `\x1b[32m✓ SSH terhubung ke ${sshUser}@${probeData.ipAddress ?? hostname}:22\x1b[0m`
           );
@@ -195,8 +209,23 @@ export function XtermConsole({
           return;
         }
 
+        if (cmd === "sudo su" || cmd === "sudo -i" || cmd === "sudo -s") {
+          asRoot = true;
+          term.writeln("\x1b[32mSwitched to root privileges (sudo mode active).\x1b[0m");
+          term.write(prompt());
+          return;
+        }
+
+        if (cmd === "exit" && asRoot) {
+          asRoot = false;
+          term.writeln("logout");
+          term.write(prompt());
+          return;
+        }
+
         busy = true;
-        const fullCmd = cwd !== "~" ? `cd ${JSON.stringify(cwd)} && ${cmd}` : cmd;
+        const baseCmd = asRoot && !cmd.startsWith("sudo ") ? `sudo ${cmd}` : cmd;
+        const fullCmd = cwd !== "~" ? `cd ${JSON.stringify(cwd)} && ${baseCmd}` : baseCmd;
         try {
           const res = await fetch(`/api/servers/${serverId}/exec`, {
             method: "POST",
@@ -206,7 +235,10 @@ export function XtermConsole({
           const data = await res.json();
           if (res.ok) {
             setMode("ssh");
-            if (data.ipAddress) setActiveIp(data.ipAddress);
+            if (data.ipAddress) {
+              setActiveIp(data.ipAddress);
+              onIpResolvedRef.current?.(data.ipAddress);
+            }
             if (data.stdout) {
               term.write(String(data.stdout).replace(/\r?\n/g, "\r\n"));
               if (!String(data.stdout).endsWith("\n")) term.write("\r\n");
@@ -300,7 +332,7 @@ export function XtermConsole({
           <span className="w-3 h-3 rounded-full bg-emerald-500/80 shrink-0" />
           <TerminalIcon size={13} className="text-violet-400 ml-2 shrink-0" />
           <span className="text-xs font-mono text-zinc-400 truncate">
-            ssh root@{activeIp ?? hostname}
+            ssh {activeUser}@{activeIp ?? hostname}
           </span>
         </div>
 

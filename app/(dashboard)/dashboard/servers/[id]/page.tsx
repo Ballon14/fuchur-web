@@ -314,6 +314,9 @@ export default function ServerDetailPage() {
             ramGb={server.ram_gb}
             storageGb={server.storage_gb}
             location={server.location}
+            onIpResolved={(ip) =>
+              setServer((prev) => (prev ? { ...prev, ip_address: ip } : prev))
+            }
           />
         ))}
 

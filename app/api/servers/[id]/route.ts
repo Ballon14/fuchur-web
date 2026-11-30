@@ -45,23 +45,40 @@ export async function GET(
     return NextResponse.json({ error: "Server not found" }, { status: 404 });
   }
 
-  if (data.status === "provisioning" && isProxmoxConfigured()) {
+  if (isProxmoxConfigured()) {
     const target = parseProxmoxTarget(data.datacenter);
     if (target) {
-      try {
-        const check = await finalizeProxmoxVmIfReady(target.node, target.vmid, {
-          vcpu: data.vcpu ?? 1,
-          ramGb: data.ram_gb ?? 2,
-        });
-        if (check.ready) {
-          const realIp = await getProxmoxVmIp(target.node, target.vmid);
+      if (data.status === "provisioning") {
+        try {
+          const check = await finalizeProxmoxVmIfReady(target.node, target.vmid, {
+            vcpu: data.vcpu ?? 1,
+            ramGb: data.ram_gb ?? 2,
+          });
+          if (check.ready) {
+            const realIp = await getProxmoxVmIp(target.node, target.vmid);
+            const { data: updated } = await supabase
+              .from("servers")
+              .update({
+                status: "running",
+                ...(realIp ? { ip_address: realIp } : {}),
+                updated_at: new Date().toISOString(),
+              })
+              .eq("id", data.id)
+              .select("*")
+              .single();
+            if (updated) {
+              return NextResponse.json({ server: updated });
+            }
+          }
+        } catch {
+          // Keep provisioning state if VM is still locked or finalizing
+        }
+      } else if (!data.ip_address || data.ip_address.startsWith("103.")) {
+        const realIp = await getProxmoxVmIp(target.node, target.vmid);
+        if (realIp) {
           const { data: updated } = await supabase
             .from("servers")
-            .update({
-              status: "running",
-              ...(realIp ? { ip_address: realIp } : {}),
-              updated_at: new Date().toISOString(),
-            })
+            .update({ ip_address: realIp, updated_at: new Date().toISOString() })
             .eq("id", data.id)
             .select("*")
             .single();
@@ -69,8 +86,6 @@ export async function GET(
             return NextResponse.json({ server: updated });
           }
         }
-      } catch {
-        // Keep provisioning state if VM is still locked or finalizing
       }
     }
   }

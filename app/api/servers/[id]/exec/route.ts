@@ -9,6 +9,14 @@ const ExecSchema = z.object({
   command: z.string().min(1).max(2000),
 });
 
+function prepareCommandWithSudo(command: string, username: string, password: string): string {
+  if (username === "root") return command;
+  // Pipe password automatically for any `sudo` invocation (handles `sudo cmd1; sudo cmd2`)
+  if (!/\bsudo\b/.test(command)) return command;
+  const escapedPass = password.replace(/'/g, `'\\''`);
+  return command.replace(/\bsudo\s+(?!-S\b)/g, `echo '${escapedPass}' | sudo -S -p '' `);
+}
+
 function runSshCommand(params: {
   host: string;
   username: string;
@@ -25,13 +33,15 @@ function runSshCommand(params: {
       if (!settled) {
         settled = true;
         conn.end();
-        reject(new Error("SSH command timed out"));
+        reject(new Error("SSH command timed out (120s)"));
       }
-    }, 15_000);
+    }, 120_000);
+
+    const finalCmd = prepareCommandWithSudo(params.command, params.username, params.password);
 
     conn
       .on("ready", () => {
-        conn.exec(params.command, (err, stream) => {
+        conn.exec(finalCmd, (err, stream) => {
           if (err) {
             clearTimeout(timer);
             settled = true;
@@ -106,7 +116,6 @@ export async function POST(
   let targetIp = server.ip_address;
   const pveTarget = parseProxmoxTarget(server.datacenter);
 
-  // Resolve real VM IP from Proxmox Guest Agent if available
   if (pveTarget && isProxmoxConfigured() && (!targetIp || targetIp.startsWith("103."))) {
     const liveIp = await getProxmoxVmIp(pveTarget.node, pveTarget.vmid);
     if (liveIp) {
@@ -122,7 +131,7 @@ export async function POST(
     return NextResponse.json(
       {
         error:
-          "IP VM asli belum terdeteksi dari Proxmox Guest Agent. Pastikan qemu-guest-agent aktif di VM atau isi IP VM.",
+          "IP VM asli belum terdeteksi dari Proxmox Guest Agent. Pastikan qemu-guest-agent aktif di VM.",
       },
       { status: 503 }
     );
