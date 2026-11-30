@@ -21,6 +21,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 import { BroadcastModal } from "@/components/admin/BroadcastModal";
 
 const MOBILE_ADMIN_NAV = [
@@ -46,6 +47,7 @@ export function AdminHeader() {
   const [broadcastOpen, setBroadcastOpen] = useState(false);
   const pathname = usePathname();
   const { signOut } = useAuth();
+  const { status: realtimeStatus } = useRealtimeSync({ scope: "admin" });
 
   const pageLabel = BREADCRUMB_LABELS[pathname] ?? "Admin Panel";
 
@@ -76,9 +78,25 @@ export function AdminHeader() {
           {/* Right: actions */}
           <div className="flex items-center gap-2">
             {/* Live indicator */}
-            <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[11px] font-medium text-emerald-400">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              Systems Online
+            <div
+              className={cn(
+                "hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[11px] font-medium",
+                realtimeStatus === "live"
+                  ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400"
+                  : "bg-amber-500/10 border-amber-500/20 text-amber-400"
+              )}
+            >
+              <span
+                className={cn(
+                  "w-1.5 h-1.5 rounded-full animate-pulse",
+                  realtimeStatus === "live" ? "bg-emerald-400" : "bg-amber-400"
+                )}
+              />
+              {realtimeStatus === "live"
+                ? "Realtime Live"
+                : realtimeStatus === "reconnecting"
+                  ? "Reconnecting..."
+                  : "Connecting..."}
             </div>
 
             {/* Broadcast button */}

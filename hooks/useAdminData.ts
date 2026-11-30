@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 import type { OrderRow, PlanRow, ProfileRow, ServerRow, TicketRow } from "@/types/database.types";
 
 export type AdminCustomerProfile = ProfileRow & {
@@ -27,7 +28,7 @@ export function useAdminData() {
   const [plans, setPlans] = useState<PlanRow[]>([]);
   const [profiles, setProfiles] = useState<AdminCustomerProfile[]>([]);
 
-  useEffect(() => {
+  const loadAdminOverview = useCallback(() => {
     fetch("/api/admin/overview")
       .then(async (res) => {
         if (res.status === 403 || res.status === 401) {
@@ -51,6 +52,17 @@ export function useAdminData() {
       })
       .catch(() => setLoading(false));
   }, []);
+
+  useRealtimeSync({
+    scope: "admin",
+    channels: ["servers", "orders", "tickets", "plans", "profiles"],
+    enabled: !forbidden,
+    onSync: loadAdminOverview,
+  });
+
+  useEffect(() => {
+    loadAdminOverview();
+  }, [loadAdminOverview]);
 
   return {
     loading,

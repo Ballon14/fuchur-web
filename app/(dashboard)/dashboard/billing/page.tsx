@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { CreditCard, Download, Plus, ArrowUpRight, CheckCircle2 } from "lucide-react";
 import Link from "next/link";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 import type { InvoiceRow, OrderRow } from "@/types/database.types";
 import { formatDate, formatPrice } from "@/lib/utils";
 
@@ -12,7 +13,7 @@ export default function BillingPage() {
   const [invoices, setInvoices] = useState<InvoiceRow[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const fetchBilling = useCallback(() => {
     fetch("/api/billing")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
@@ -24,6 +25,16 @@ export default function BillingPage() {
       })
       .catch(() => setLoading(false));
   }, []);
+
+  useRealtimeSync({
+    scope: "user",
+    channels: ["orders", "invoices"],
+    onSync: fetchBilling,
+  });
+
+  useEffect(() => {
+    fetchBilling();
+  }, [fetchBilling]);
 
   const activeOrders = orders.filter((o) => o.status === "active");
 

@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { LifeBuoy, Send, MessageSquare, Clock } from "lucide-react";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 import type { TicketMessageRow, TicketRow } from "@/types/database.types";
 import { cn, formatDate } from "@/lib/utils";
 
@@ -36,6 +37,33 @@ export function AdminTicketsView({ tickets, onTicketUpdated, onNotice }: AdminTi
   );
   const [replyText, setReplyText] = useState("");
   const [sending, setSending] = useState(false);
+  const selectedIdRef = useRef<string | null>(tickets[0]?.id ?? null);
+
+  useEffect(() => {
+    selectedIdRef.current = selectedTicket?.id ?? null;
+  }, [selectedTicket]);
+
+  const refreshSelectedMessages = useCallback(async () => {
+    const targetId = selectedIdRef.current;
+    if (!targetId) return;
+    const res = await fetch(`/api/admin/tickets/${targetId}`);
+    if (res.ok) {
+      const data = await res.json();
+      setMessages((prev) => ({ ...prev, [targetId]: data.messages ?? [] }));
+    }
+  }, []);
+
+  useRealtimeSync({
+    scope: "admin",
+    channels: ["tickets"],
+    onSync: refreshSelectedMessages,
+  });
+
+  useEffect(() => {
+    if (selectedTicket && !messages[selectedTicket.id]) {
+      refreshSelectedMessages();
+    }
+  }, [selectedTicket, messages, refreshSelectedMessages]);
 
   const loadMessages = async (ticket: TicketRow) => {
     setSelectedTicket(ticket);

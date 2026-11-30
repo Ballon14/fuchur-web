@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Server, Plus, ArrowUpRight, Search } from "lucide-react";
 import Link from "next/link";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 import type { ServerRow } from "@/types/database.types";
 import { ServerCard } from "@/components/dashboard/ServerCard";
 
@@ -13,7 +14,7 @@ export default function ServersPage() {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
 
-  useEffect(() => {
+  const fetchServers = useCallback(() => {
     fetch("/api/servers")
       .then((res) => (res.ok ? res.json() : { servers: [] }))
       .then((data) => {
@@ -22,6 +23,16 @@ export default function ServersPage() {
       })
       .catch(() => setLoading(false));
   }, []);
+
+  useRealtimeSync({
+    scope: "user",
+    channels: ["servers"],
+    onSync: fetchServers,
+  });
+
+  useEffect(() => {
+    fetchServers();
+  }, [fetchServers]);
 
   const handleAction = async (id: string, action: "restart" | "stop" | "start") => {
     const res = await fetch(`/api/servers/${id}/action`, {

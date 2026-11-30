@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import type { ServerRow } from "@/types/database.types";
 import { useServerMetrics } from "@/hooks/useServerMetrics";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 import { MetricsChart } from "@/components/dashboard/MetricsChart";
 import { XtermConsole } from "@/components/dashboard/XtermConsole";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -70,7 +71,7 @@ export default function ServerDetailPage() {
     };
   }, [server?.status, serverId, toast]);
 
-  useEffect(() => {
+  const fetchServerDetail = useCallback(() => {
     fetch(`/api/servers/${serverId}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
@@ -83,6 +84,16 @@ export default function ServerDetailPage() {
       })
       .catch(() => setLoading(false));
   }, [serverId]);
+
+  useRealtimeSync({
+    scope: "user",
+    channels: ["servers"],
+    onSync: fetchServerDetail,
+  });
+
+  useEffect(() => {
+    fetchServerDetail();
+  }, [fetchServerDetail]);
 
   const runAction = async (action: "start" | "stop" | "restart" | "reinstall", os?: string) => {
     setActionBusy(true);

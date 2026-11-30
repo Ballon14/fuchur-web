@@ -1,10 +1,11 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Server, CreditCard, LifeBuoy, TrendingUp, ArrowUpRight, Plus, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 import type { ServerRow, OrderRow, TicketRow, InvoiceRow } from "@/types/database.types";
 import { ServerCard } from "@/components/dashboard/ServerCard";
 import { ActivityFeed, type ActivityItem } from "@/components/dashboard/ActivityFeed";
@@ -22,6 +23,27 @@ function DashboardContent() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
 
+  const fetchOverview = useCallback(() => {
+    fetch("/api/overview")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) {
+          setServers(data.servers ?? []);
+          setOrders(data.orders ?? []);
+          setInvoices(data.invoices ?? []);
+          setTickets(data.tickets ?? []);
+        }
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
+  }, []);
+
+  useRealtimeSync({
+    scope: "user",
+    channels: ["servers", "orders", "invoices", "tickets"],
+    onSync: fetchOverview,
+  });
+
   useEffect(() => {
     fetch("/api/profile")
       .then((res) => (res.ok ? res.json() : null))
@@ -36,19 +58,8 @@ function DashboardContent() {
       })
       .catch(() => {});
 
-    fetch("/api/overview")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data) {
-          setServers(data.servers ?? []);
-          setOrders(data.orders ?? []);
-          setInvoices(data.invoices ?? []);
-          setTickets(data.tickets ?? []);
-        }
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
-  }, [forceCustomerView, router]);
+    fetchOverview();
+  }, [forceCustomerView, router, fetchOverview]);
 
   const activeServers = servers.filter((s) => s.status === "running").length;
   const monthlySpend = orders

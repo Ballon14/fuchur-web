@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Bell,
   Search,
@@ -24,6 +24,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
+import { useToast } from "@/components/ui/ToastProvider";
 import type { NotificationRow } from "@/types/database.types";
 import { cn, formatDate } from "@/lib/utils";
 
@@ -44,31 +46,51 @@ export function DashboardHeader() {
   const [isAdmin, setIsAdmin] = useState(false);
 
   const notifRef = useRef<HTMLDivElement>(null);
+  const seenNotifIdsRef = useRef<Set<string>>(new Set());
+  const initialNotifLoadRef = useRef(true);
   const pathname = usePathname();
   const router = useRouter();
   const { signOut } = useAuth();
+  const toast = useToast();
 
-  const loadNotifications = () => {
+  const loadNotifications = useCallback((notifyNew = false) => {
     fetch("/api/notifications")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data) {
-          setNotifications(data.notifications ?? []);
+          const list: NotificationRow[] = data.notifications ?? [];
+          if (notifyNew && !initialNotifLoadRef.current) {
+            for (const n of list) {
+              if (!n.is_read && !seenNotifIdsRef.current.has(n.id)) {
+                toast.info(n.title, n.message);
+                break;
+              }
+            }
+          }
+          list.forEach((n) => seenNotifIdsRef.current.add(n.id));
+          initialNotifLoadRef.current = false;
+          setNotifications(list);
           setUnreadCount(data.unreadCount ?? 0);
         }
       })
       .catch(() => {});
-  };
+  }, [toast]);
+
+  useRealtimeSync({
+    scope: "user",
+    channels: ["notifications"],
+    onSync: () => loadNotifications(true),
+  });
 
   useEffect(() => {
-    loadNotifications();
+    loadNotifications(false);
     fetch("/api/profile")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.isAdmin) setIsAdmin(true);
       })
       .catch(() => {});
-  }, [pathname]);
+  }, [pathname, loadNotifications]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {

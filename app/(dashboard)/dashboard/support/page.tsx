@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import {
   LifeBuoy,
@@ -11,6 +11,7 @@ import {
   Clock,
   ShieldCheck,
 } from "lucide-react";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 import type { TicketMessageRow, TicketRow } from "@/types/database.types";
 import { cn, formatDate } from "@/lib/utils";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -41,6 +42,11 @@ export default function SupportPage() {
   const [sendingReply, setSendingReply] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const toast = useToast();
+  const selectedIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    selectedIdRef.current = selectedTicket?.id ?? null;
+  }, [selectedTicket]);
 
   const loadTicketMessages = async (ticket: TicketRow) => {
     setSelectedTicket(ticket);
@@ -57,6 +63,37 @@ export default function SupportPage() {
       setLoadingMsgs(false);
     }
   };
+
+  const syncTicketsRealtime = useCallback(async () => {
+    try {
+      const res = await fetch("/api/tickets");
+      if (!res.ok) return;
+      const data = await res.json();
+      const list: TicketRow[] = data.tickets ?? [];
+      setTickets(list);
+
+      const currentId = selectedIdRef.current ?? list[0]?.id ?? null;
+      if (currentId) {
+        const updatedSelected = list.find((t) => t.id === currentId);
+        if (updatedSelected) {
+          setSelectedTicket(updatedSelected);
+        }
+        const msgRes = await fetch(`/api/tickets/${currentId}`);
+        if (msgRes.ok) {
+          const msgData = await msgRes.json();
+          setMessages((prev) => ({ ...prev, [currentId]: msgData.messages ?? [] }));
+        }
+      }
+    } catch {
+      // non-fatal
+    }
+  }, []);
+
+  useRealtimeSync({
+    scope: "user",
+    channels: ["tickets"],
+    onSync: syncTicketsRealtime,
+  });
 
   useEffect(() => {
     let cancelled = false;
