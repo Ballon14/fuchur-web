@@ -13,20 +13,32 @@ import type { ServerMetricRow } from "@/types/database.types";
 
 interface MetricsChartProps {
   metrics: ServerMetricRow[];
+  source?: "proxmox" | "supabase";
 }
 
-export function MetricsChart({ metrics }: MetricsChartProps) {
-  const chartData = metrics.map((m) => ({
-    time: new Date(m.recorded_at).toLocaleTimeString([], {
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-    }),
-    cpu: Number(m.cpu_percent ?? 0),
-    ram: Number(m.ram_percent ?? 0),
-    disk: Number(m.disk_percent ?? 0),
-    netMbps: Number((((m.bandwidth_in ?? 0) + (m.bandwidth_out ?? 0)) / 100_000).toFixed(2)),
-  }));
+export function MetricsChart({ metrics, source }: MetricsChartProps) {
+  const chartData = metrics.map((m, idx) => {
+    const prev = idx > 0 ? metrics[idx - 1] : null;
+    const curBytes = (m.bandwidth_in ?? 0) + (m.bandwidth_out ?? 0);
+    const prevBytes = prev ? (prev.bandwidth_in ?? 0) + (prev.bandwidth_out ?? 0) : curBytes;
+    const dtSec = prev
+      ? Math.max(1, (new Date(m.recorded_at).getTime() - new Date(prev.recorded_at).getTime()) / 1000)
+      : 4;
+    const deltaBytes = curBytes >= prevBytes ? curBytes - prevBytes : 0;
+    const netMbps = Number(((deltaBytes * 8) / (dtSec * 1_000_000)).toFixed(2));
+
+    return {
+      time: new Date(m.recorded_at).toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      }),
+      cpu: Number(m.cpu_percent ?? 0),
+      ram: Number(m.ram_percent ?? 0),
+      disk: Number(m.disk_percent ?? 0),
+      netMbps,
+    };
+  });
 
   if (chartData.length === 0) {
     return (
@@ -42,7 +54,14 @@ export function MetricsChart({ metrics }: MetricsChartProps) {
       <div className="glass rounded-2xl border border-white/[0.08] p-6">
         <div className="flex items-center justify-between mb-6">
           <div>
-            <h3 className="text-white font-semibold text-sm">CPU & Memory Utilization</h3>
+            <h3 className="text-white font-semibold text-sm flex items-center gap-2">
+              CPU & Memory Utilization
+              {source === "proxmox" && (
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
+                  LIVE PROXMOX
+                </span>
+              )}
+            </h3>
             <p className="text-xs text-zinc-500">Live percentage across allocated resources</p>
           </div>
           <div className="flex items-center gap-4 text-xs">

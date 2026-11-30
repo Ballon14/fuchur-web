@@ -45,7 +45,7 @@ export default function ServerDetailPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [elapsedSec, setElapsedSec] = useState(0);
 
-  const { metrics } = useServerMetrics(serverId, server?.status === "running");
+  const { metrics, source: metricsSource } = useServerMetrics(serverId, server?.status === "running");
 
   useEffect(() => {
     if (server?.status !== "provisioning") return;
@@ -287,11 +287,11 @@ export default function ServerDetailPage() {
             ))}
           </div>
 
-          <MetricsChart metrics={metrics} />
+          <MetricsChart metrics={metrics} source={metricsSource} />
         </div>
       )}
 
-      {tab === "metrics" && <MetricsChart metrics={metrics} />}
+      {tab === "metrics" && <MetricsChart metrics={metrics} source={metricsSource} />}
 
       {tab === "console" &&
         (server.status === "provisioning" ? (
