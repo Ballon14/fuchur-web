@@ -91,40 +91,67 @@ export function XtermConsole({
       term.writeln("\x1b[36mFuchurCloud WebSSH (xterm.js)\x1b[0m — Purworejo Datacenter");
       term.writeln(`\x1b[90mTarget: ${hostname} (${os ?? "Debian / Ubuntu"})\x1b[0m`);
 
-      // 1. Try live WebSocket SSH bridge if NEXT_PUBLIC_SSH_WS_URL is configured
+      // 1. Try live WebSocket SSH PTY bridge if NEXT_PUBLIC_SSH_WS_URL is configured
       try {
         const res = await fetch(`/api/servers/${serverId}/console-token`, { method: "POST" });
         const data = res.ok ? await res.json() : null;
 
+        if (!disposed && data?.ipAddress) {
+          setActiveIp(data.ipAddress);
+          onIpResolvedRef.current?.(data.ipAddress);
+        }
+
         if (!disposed && data?.wsUrl && data?.token) {
           const separator = data.wsUrl.includes("?") ? "&" : "?";
-          ws = new WebSocket(`${data.wsUrl}${separator}token=${encodeURIComponent(data.token)}`);
+          const connected = await new Promise<boolean>((resolve) => {
+            const sock = new WebSocket(
+              `${data.wsUrl}${separator}token=${encodeURIComponent(data.token)}`
+            );
+            let opened = false;
+            const timer = setTimeout(() => {
+              if (!opened) {
+                sock.close();
+                resolve(false);
+              }
+            }, 3000);
 
-          ws.onopen = () => {
-            if (disposed) return;
-            setMode("wss");
-            term.writeln("\x1b[32m✓ Connected to live SSH WebSocket bridge\x1b[0m\r\n");
-            ws?.send(JSON.stringify({ type: "resize", cols: term.cols, rows: term.rows }));
-          };
+            sock.onopen = () => {
+              opened = true;
+              clearTimeout(timer);
+              if (disposed) {
+                sock.close();
+                resolve(false);
+                return;
+              }
+              ws = sock;
+              setMode("wss");
+              sock.send(JSON.stringify({ type: "resize", cols: term.cols, rows: term.rows }));
+              sock.onmessage = (evt) => {
+                if (typeof evt.data === "string") term.write(evt.data);
+              };
+              sock.onclose = () => {
+                if (!disposed) {
+                  term.writeln("\r\n\x1b[33mSession closed. Click Reconnect to open a new session.\x1b[0m");
+                }
+              };
+              term.onData((chunk) => {
+                if (sock.readyState === WebSocket.OPEN) sock.send(chunk);
+              });
+              resolve(true);
+            };
 
-          ws.onmessage = (evt) => {
-            if (typeof evt.data === "string") term.write(evt.data);
-          };
-
-          ws.onerror = () => {
-            if (!disposed) term.writeln("\r\n\x1b[31m✗ WebSocket connection error.\x1b[0m");
-          };
-
-          ws.onclose = () => {
-            if (!disposed) {
-              term.writeln("\r\n\x1b[33mSession closed. Click Reconnect to open a new session.\x1b[0m");
-            }
-          };
-
-          term.onData((chunk) => {
-            if (ws && ws.readyState === WebSocket.OPEN) ws.send(chunk);
+            sock.onerror = () => {
+              if (!opened) {
+                clearTimeout(timer);
+                resolve(false);
+              }
+            };
           });
-          return;
+
+          if (connected) return;
+          if (!disposed) {
+            term.writeln("\x1b[90mWebSocket bridge tidak aktif, beralih ke mode SSH Exec...\x1b[0m");
+          }
         }
       } catch {
         // Continue to direct SSH exec mode

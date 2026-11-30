@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "ssh-bridge": "node scripts/ssh-bridge.mjs"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.10.10",
@@ -16,6 +17,7 @@
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.2",
     "@types/ssh2": "^1.15.6",
+    "@types/ws": "^8.18.2",
     "@xterm/addon-fit": "^0.11.0",
     "@xterm/xterm": "^6.0.0",
     "clsx": "^2.1.1",
@@ -31,6 +33,7 @@
     "ssh2": "^1.17.0",
     "stripe": "^23.2.0",
     "tailwind-merge": "^3.7.1",
+    "ws": "^8.23.1",
     "zod": "^4.6.7",
     "zustand": "^5.1.0"
   },

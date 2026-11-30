@@ -2,7 +2,7 @@ import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { createClient } from "@/lib/supabase/server";
-import { parseProxmoxTarget } from "@/lib/proxmox";
+import { getProxmoxVmIp, isProxmoxConfigured, parseProxmoxTarget } from "@/lib/proxmox";
 
 export async function POST(
   _req: Request,
@@ -30,6 +30,19 @@ export async function POST(
     return NextResponse.json({ error: "Server not found" }, { status: 404 });
   }
 
+  let resolvedIp = server.ip_address;
+  const proxmoxTarget = parseProxmoxTarget(server.datacenter);
+  if (proxmoxTarget && isProxmoxConfigured() && (!resolvedIp || resolvedIp.startsWith("103."))) {
+    const liveIp = await getProxmoxVmIp(proxmoxTarget.node, proxmoxTarget.vmid);
+    if (liveIp) {
+      resolvedIp = liveIp;
+      await supabase
+        .from("servers")
+        .update({ ip_address: liveIp, updated_at: new Date().toISOString() })
+        .eq("id", server.id);
+    }
+  }
+
   const secret =
     process.env.CONSOLE_TOKEN_SECRET ||
     process.env.CLERK_SECRET_KEY ||
@@ -39,8 +52,8 @@ export async function POST(
     serverId: server.id,
     userId,
     hostname: server.hostname,
-    ipAddress: server.ip_address,
-    proxmox: parseProxmoxTarget(server.datacenter),
+    ipAddress: resolvedIp,
+    proxmox: proxmoxTarget,
     exp: Date.now() + 60_000,
   };
 
@@ -50,6 +63,7 @@ export async function POST(
 
   return NextResponse.json({
     token,
+    ipAddress: resolvedIp,
     wsUrl: process.env.NEXT_PUBLIC_SSH_WS_URL || null,
   });
 }
