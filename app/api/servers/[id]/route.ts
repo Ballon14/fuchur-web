@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@clerk/nextjs/server";
 import { createClient } from "@/lib/supabase/server";
+import { finalizeProxmoxVmIfReady, isProxmoxConfigured, parseProxmoxTarget } from "@/lib/proxmox";
 
 const PatchServerSchema = z.object({
   hostname: z
@@ -37,6 +38,31 @@ export async function GET(
 
   if (error || !data) {
     return NextResponse.json({ error: "Server not found" }, { status: 404 });
+  }
+
+  if (data.status === "provisioning" && isProxmoxConfigured()) {
+    const target = parseProxmoxTarget(data.datacenter);
+    if (target) {
+      try {
+        const check = await finalizeProxmoxVmIfReady(target.node, target.vmid, {
+          vcpu: data.vcpu ?? 1,
+          ramGb: data.ram_gb ?? 2,
+        });
+        if (check.ready) {
+          const { data: updated } = await supabase
+            .from("servers")
+            .update({ status: "running", updated_at: new Date().toISOString() })
+            .eq("id", data.id)
+            .select("*")
+            .single();
+          if (updated) {
+            return NextResponse.json({ server: updated });
+          }
+        }
+      } catch {
+        // Keep provisioning state if VM is still locked or finalizing
+      }
+    }
   }
 
   return NextResponse.json({ server: data });

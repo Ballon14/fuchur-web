@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import {
   CheckCircle2,
@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 function SuccessContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const orderId = searchParams.get("orderId");
   const initialServerId = searchParams.get("serverId");
@@ -95,6 +96,14 @@ function SuccessContent() {
   }, [gateway, orderId, initialServerId]);
 
   const isPaid = txStatus === "paid";
+
+  useEffect(() => {
+    if (!isPaid || !serverId) return;
+    const timer = setTimeout(() => {
+      router.replace(`/dashboard/servers/${serverId}?tab=console`);
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [isPaid, serverId, router]);
 
   return (
     <div className="min-h-screen pt-28 pb-16 px-4 flex items-center justify-center">

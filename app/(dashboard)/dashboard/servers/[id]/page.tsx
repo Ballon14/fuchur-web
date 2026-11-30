@@ -43,8 +43,31 @@ export default function ServerDetailPage() {
   const [newHostname, setNewHostname] = useState("");
   const [reinstallOs, setReinstallOs] = useState("Ubuntu 24.04 LTS");
   const [notice, setNotice] = useState<string | null>(null);
+  const [elapsedSec, setElapsedSec] = useState(0);
 
   const { metrics } = useServerMetrics(serverId, server?.status === "running");
+
+  useEffect(() => {
+    if (server?.status !== "provisioning") return;
+    const tick = setInterval(() => setElapsedSec((s) => s + 1), 1000);
+    const poll = setInterval(() => {
+      fetch(`/api/servers/${serverId}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data?.server) {
+            setServer(data.server);
+            if (data.server.status === "running") {
+              setNotice("VM selesai di-clone dan sudah aktif (running)!");
+            }
+          }
+        })
+        .catch(() => {});
+    }, 3000);
+    return () => {
+      clearInterval(tick);
+      clearInterval(poll);
+    };
+  }, [server?.status, serverId]);
 
   useEffect(() => {
     fetch(`/api/servers/${serverId}`)
@@ -192,6 +215,35 @@ export default function ServerDetailPage() {
         </div>
       )}
 
+      {server.status === "provisioning" && (
+        <div className="glass rounded-2xl border border-amber-500/30 bg-amber-500/5 p-5 space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center">
+                <RotateCw size={15} className="text-amber-400 animate-spin" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-white">
+                  Menyiapkan VM di Proxmox Cluster Purworejo...
+                </p>
+                <p className="text-xs text-zinc-400">
+                  Proses clone template, konfigurasi vCPU/RAM, dan boot otomatis sedang berjalan. Console akan aktif otomatis.
+                </p>
+              </div>
+            </div>
+            <span className="text-xs font-mono font-semibold text-amber-300 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/25 shrink-0">
+              {elapsedSec}s
+            </span>
+          </div>
+          <div className="h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-700"
+              style={{ width: `${Math.min(92, 18 + elapsedSec * 2)}%` }}
+            />
+          </div>
+        </div>
+      )}
+
       {/* Tabs */}
       <div className="flex gap-2 border-b border-white/[0.06] pb-3 overflow-x-auto">
         {[
@@ -241,18 +293,29 @@ export default function ServerDetailPage() {
 
       {tab === "metrics" && <MetricsChart metrics={metrics} />}
 
-      {tab === "console" && (
-        <XtermConsole
-          serverId={server.id}
-          hostname={server.hostname}
-          ipAddress={server.ip_address}
-          os={server.os}
-          vcpu={server.vcpu}
-          ramGb={server.ram_gb}
-          storageGb={server.storage_gb}
-          location={server.location}
-        />
-      )}
+      {tab === "console" &&
+        (server.status === "provisioning" ? (
+          <div className="glass rounded-2xl border border-white/[0.08] p-12 text-center space-y-3">
+            <RotateCw size={28} className="text-amber-400 animate-spin mx-auto" />
+            <p className="text-sm font-semibold text-white">
+              Menunggu VM selesai di-clone & dinyalakan... ({elapsedSec}s)
+            </p>
+            <p className="text-xs text-zinc-400 max-w-md mx-auto">
+              Terminal WebSSH (xterm.js) akan terbuka otomatis begitu Proxmox menyelesaikan proses provisioning.
+            </p>
+          </div>
+        ) : (
+          <XtermConsole
+            serverId={server.id}
+            hostname={server.hostname}
+            ipAddress={server.ip_address}
+            os={server.os}
+            vcpu={server.vcpu}
+            ramGb={server.ram_gb}
+            storageGb={server.storage_gb}
+            location={server.location}
+          />
+        ))}
 
       {tab === "settings" && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

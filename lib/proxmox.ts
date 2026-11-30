@@ -303,6 +303,66 @@ export async function provisionProxmoxVm(params: {
   return { node, vmid };
 }
 
+export async function startProxmoxCloneAsync(params: {
+  hostname: string;
+}): Promise<{ node: string; vmid: number; upid: string }> {
+  const node = await pickBestClusterNode();
+  const templateVmid = Number(process.env.PROXMOX_TEMPLATE_VMID || "1000");
+  const nextIdRaw = await proxmoxRequest<string | number>("GET", "/cluster/nextid");
+  const vmid = Number(nextIdRaw);
+
+  const upid = await proxmoxRequest<string>(
+    "POST",
+    `/nodes/${encodeURIComponent(node)}/qemu/${templateVmid}/clone`,
+    {
+      newid: vmid,
+      name: params.hostname,
+      full: 1,
+    },
+    30_000
+  );
+
+  return { node, vmid, upid };
+}
+
+export async function finalizeProxmoxVmIfReady(
+  node: string,
+  vmid: number,
+  specs: { vcpu: number; ramGb: number }
+): Promise<{ ready: boolean }> {
+  const current = await proxmoxRequest<{ status: string; lock?: string }>(
+    "GET",
+    `/nodes/${encodeURIComponent(node)}/qemu/${vmid}/status/current`
+  );
+
+  if (current.lock === "clone") {
+    return { ready: false };
+  }
+
+  if (current.status === "running") {
+    return { ready: true };
+  }
+
+  await proxmoxRequest(
+    "POST",
+    `/nodes/${encodeURIComponent(node)}/qemu/${vmid}/config`,
+    {
+      cores: specs.vcpu,
+      memory: specs.ramGb * 1024,
+    },
+    30_000
+  );
+
+  await proxmoxRequest(
+    "POST",
+    `/nodes/${encodeURIComponent(node)}/qemu/${vmid}/status/start`,
+    undefined,
+    30_000
+  );
+
+  return { ready: true };
+}
+
 export async function controlProxmoxVm(
   node: string,
   vmid: number,

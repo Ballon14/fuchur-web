@@ -4,7 +4,7 @@ import { getResendClient } from "@/lib/resend";
 import { OrderConfirmEmail } from "@/emails/OrderConfirmEmail";
 import { formatPrice } from "@/lib/utils";
 import { createNotification } from "@/lib/notifications";
-import { isProxmoxConfigured, provisionProxmoxVm } from "@/lib/proxmox";
+import { isProxmoxConfigured, startProxmoxCloneAsync } from "@/lib/proxmox";
 
 export interface ProvisionParams {
   supabase: SupabaseClient<Database>;
@@ -63,9 +63,11 @@ export async function provisionServerForOrder(params: ProvisionParams) {
   }
 
   let datacenterLabel = location;
+  let initialStatus: "running" | "provisioning" = "running";
   if (isProxmoxConfigured()) {
-    const pve = await provisionProxmoxVm({ hostname, vcpu, ramGb });
+    const pve = await startProxmoxCloneAsync({ hostname });
     datacenterLabel = `${location} [${pve.node}:${pve.vmid}]`;
+    initialStatus = "provisioning";
   }
 
   // Create VPS server record
@@ -76,7 +78,7 @@ export async function provisionServerForOrder(params: ProvisionParams) {
       user_id: userId,
       hostname,
       ip_address: ipAddress,
-      status: "running",
+      status: initialStatus,
       os,
       location,
       datacenter: datacenterLabel,
