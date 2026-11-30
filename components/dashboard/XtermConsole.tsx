@@ -20,13 +20,10 @@ export function XtermConsole({
   hostname,
   ipAddress,
   os,
-  vcpu,
-  ramGb,
-  storageGb,
-  location,
 }: XtermConsoleProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const [mode, setMode] = useState<"connecting" | "wss" | "shell">("connecting");
+  const [mode, setMode] = useState<"connecting" | "wss" | "ssh" | "error">("connecting");
+  const [activeIp, setActiveIp] = useState<string | null>(ipAddress);
   const [reconnectSeed, setReconnectSeed] = useState(0);
 
   useEffect(() => {
@@ -85,9 +82,9 @@ export function XtermConsole({
       resizeObserver.observe(el);
 
       term.writeln("\x1b[36mFuchurCloud WebSSH (xterm.js)\x1b[0m — Purworejo Datacenter");
-      term.writeln(`\x1b[90mTarget: root@${ipAddress ?? hostname} (${os ?? "Ubuntu 24.04 LTS"})\x1b[0m`);
+      term.writeln(`\x1b[90mTarget: ${hostname} (${os ?? "Debian / Ubuntu"})\x1b[0m`);
 
-      // Try live WebSocket SSH bridge if configured
+      // 1. Try live WebSocket SSH bridge if NEXT_PUBLIC_SSH_WS_URL is configured
       try {
         const res = await fetch(`/api/servers/${serverId}/console-token`, { method: "POST" });
         const data = res.ok ? await res.json() : null;
@@ -104,15 +101,11 @@ export function XtermConsole({
           };
 
           ws.onmessage = (evt) => {
-            if (typeof evt.data === "string") {
-              term.write(evt.data);
-            }
+            if (typeof evt.data === "string") term.write(evt.data);
           };
 
           ws.onerror = () => {
-            if (!disposed) {
-              term.writeln("\r\n\x1b[31m✗ WebSocket connection error.\x1b[0m");
-            }
+            if (!disposed) term.writeln("\r\n\x1b[31m✗ WebSocket connection error.\x1b[0m");
           };
 
           ws.onclose = () => {
@@ -122,107 +115,137 @@ export function XtermConsole({
           };
 
           term.onData((chunk) => {
-            if (ws && ws.readyState === WebSocket.OPEN) {
-              ws.send(chunk);
-            }
+            if (ws && ws.readyState === WebSocket.OPEN) ws.send(chunk);
           });
           return;
         }
       } catch {
-        // Fallback to built-in interactive xterm shell
+        // Continue to direct SSH exec mode
       }
 
       if (disposed) return;
-      setMode("shell");
 
-      const prompt = () => `\x1b[35mroot@${hostname}\x1b[0m:\x1b[34m~\x1b[0m# `;
-      term.writeln("\x1b[33mMode: Interactive xterm.js Shell\x1b[90m (set NEXT_PUBLIC_SSH_WS_URL for live SSH bridge)\x1b[0m");
-      term.writeln("\x1b[90mKetik 'help' untuk daftar perintah.\x1b[0m\r\n");
+      // 2. Direct SSH via /api/servers/[id]/exec (ssh2)
+      let sshUser = "root";
+      let cwd = "~";
+      const prompt = () =>
+        `\x1b[35m${sshUser}@${hostname}\x1b[0m:\x1b[34m${cwd}\x1b[0m# `;
+
+      term.writeln("\x1b[90mMenghubungkan SSH ke VM...\x1b[0m");
+      try {
+        const probeRes = await fetch(`/api/servers/${serverId}/exec`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ command: "uname -sr && hostname" }),
+        });
+        const probeData = await probeRes.json();
+        if (disposed) return;
+
+        if (probeRes.ok) {
+          setMode("ssh");
+          if (probeData.ipAddress) setActiveIp(probeData.ipAddress);
+          if (probeData.username) sshUser = probeData.username;
+          term.writeln(
+            `\x1b[32m✓ SSH terhubung ke ${sshUser}@${probeData.ipAddress ?? hostname}:22\x1b[0m`
+          );
+          if (probeData.stdout) {
+            term.writeln(`\x1b[90m${String(probeData.stdout).trim().replace(/\n/g, " · ")}\x1b[0m`);
+          }
+          term.writeln("");
+        } else {
+          setMode("error");
+          term.writeln(`\x1b[33m! ${probeData.error ?? "SSH belum siap"}\x1b[0m`);
+          term.writeln(
+            "\x1b[90mAnda tetap bisa mengetik perintah atau klik Reconnect setelah VM selesai boot.\x1b[0m\r\n"
+          );
+        }
+      } catch {
+        if (!disposed) {
+          setMode("error");
+          term.writeln("\x1b[31m✗ Gagal menghubungi endpoint SSH.\x1b[0m\r\n");
+        }
+      }
+
       term.write(prompt());
 
       let buffer = "";
+      let busy = false;
       const history: string[] = [];
       let historyIdx = -1;
 
-      const runCommand = (raw: string) => {
+      const executeRemote = async (raw: string) => {
         const cmd = raw.trim();
-        if (!cmd) return;
+        if (!cmd) {
+          term.write(prompt());
+          return;
+        }
         history.unshift(cmd);
         historyIdx = -1;
 
         if (cmd === "clear") {
           term.clear();
-          return;
-        }
-
-        const out = (() => {
-          if (cmd === "help") {
-            return [
-              "\x1b[36mAvailable commands:\x1b[0m",
-              "  help       Tampilkan daftar perintah",
-              "  uname -a   Info kernel Linux",
-              "  uptime     Waktu aktif server",
-              "  df -h      Penggunaan disk NVMe",
-              "  free -h    Penggunaan memori RAM",
-              "  ip a       Informasi IP server",
-              "  whoami     User aktif",
-              "  hostname   Hostname server",
-              "  clear      Bersihkan layar",
-            ].join("\r\n");
-          }
-          if (cmd === "uname -a") {
-            return `Linux ${hostname} 6.8.0-45-generic #45-Ubuntu SMP x86_64 GNU/Linux`;
-          }
-          if (cmd === "uptime") {
-            return ` 23:45:12 up 14 days,  3:21,  1 user,  load average: 0.14, 0.18, 0.12`;
-          }
-          if (cmd === "df -h") {
-            return [
-              "Filesystem      Size  Used Avail Use% Mounted on",
-              `/dev/vda1       ${storageGb ?? 80}G   14G   ${Math.max(1, (storageGb ?? 80) - 14)}G  18% /`,
-            ].join("\r\n");
-          }
-          if (cmd === "free -h") {
-            const totalGb = ramGb ?? 4;
-            return [
-              "               total        used        free      shared  buff/cache   available",
-              `Mem:           ${totalGb}.0Gi       1.4Gi       ${(totalGb - 1.4).toFixed(1)}Gi       0.0Gi       0.6Gi       ${(totalGb - 1.4).toFixed(1)}Gi`,
-            ].join("\r\n");
-          }
-          if (cmd === "ip a") {
-            return `2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP>\r\n    inet ${ipAddress ?? "103.145.22.10"}/24 scope global eth0 (${location ?? "Purworejo (ID-PWR1)"})`;
-          }
-          if (cmd === "whoami") return "root";
-          if (cmd === "hostname") return hostname;
-          if (cmd === "nproc") return String(vcpu ?? 2);
-          return `\x1b[31mbash: ${cmd}: command not found\x1b[0m (ketik 'help')`;
-        })();
-
-        term.writeln(out);
-      };
-
-      term.onData((data) => {
-        if (data === "\r") {
-          term.write("\r\n");
-          runCommand(buffer);
-          buffer = "";
           term.write(prompt());
           return;
         }
+
+        if (cmd.startsWith("cd ")) {
+          const targetDir = cmd.slice(3).trim();
+          cwd = targetDir || "~";
+          term.write(prompt());
+          return;
+        }
+
+        busy = true;
+        const fullCmd = cwd !== "~" ? `cd ${JSON.stringify(cwd)} && ${cmd}` : cmd;
+        try {
+          const res = await fetch(`/api/servers/${serverId}/exec`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ command: fullCmd }),
+          });
+          const data = await res.json();
+          if (res.ok) {
+            setMode("ssh");
+            if (data.ipAddress) setActiveIp(data.ipAddress);
+            if (data.stdout) {
+              term.write(String(data.stdout).replace(/\r?\n/g, "\r\n"));
+              if (!String(data.stdout).endsWith("\n")) term.write("\r\n");
+            }
+            if (data.stderr) {
+              term.write(`\x1b[31m${String(data.stderr).replace(/\r?\n/g, "\r\n")}\x1b[0m`);
+              if (!String(data.stderr).endsWith("\n")) term.write("\r\n");
+            }
+          } else {
+            term.writeln(`\x1b[31m${data.error ?? "SSH execution failed"}\x1b[0m`);
+          }
+        } catch {
+          term.writeln("\x1b[31mNetwork error saat menjalankan perintah SSH.\x1b[0m");
+        } finally {
+          busy = false;
+          if (!disposed) term.write(prompt());
+        }
+      };
+
+      term.onData((data) => {
+        if (busy) return;
+        if (data === "\r") {
+          term.write("\r\n");
+          const toRun = buffer;
+          buffer = "";
+          executeRemote(toRun);
+          return;
+        }
         if (data === "\u0003") {
-          // Ctrl+C
           buffer = "";
           term.write("^C\r\n" + prompt());
           return;
         }
         if (data === "\u000c") {
-          // Ctrl+L
           term.clear();
           term.write(prompt() + buffer);
           return;
         }
         if (data === "\u007f") {
-          // Backspace
           if (buffer.length > 0) {
             buffer = buffer.slice(0, -1);
             term.write("\b \b");
@@ -230,7 +253,6 @@ export function XtermConsole({
           return;
         }
         if (data === "\x1b[A") {
-          // Up arrow
           if (historyIdx + 1 < history.length) {
             historyIdx++;
             const nextCmd = history[historyIdx];
@@ -240,7 +262,6 @@ export function XtermConsole({
           return;
         }
         if (data === "\x1b[B") {
-          // Down arrow
           if (historyIdx > 0) {
             historyIdx--;
             const nextCmd = history[historyIdx];
@@ -268,7 +289,7 @@ export function XtermConsole({
       ws?.close();
       termInstance?.dispose();
     };
-  }, [serverId, hostname, ipAddress, os, vcpu, ramGb, storageGb, location, reconnectSeed]);
+  }, [serverId, hostname, ipAddress, os, reconnectSeed]);
 
   return (
     <div className="glass rounded-2xl border border-white/[0.08] overflow-hidden">
@@ -279,25 +300,27 @@ export function XtermConsole({
           <span className="w-3 h-3 rounded-full bg-emerald-500/80 shrink-0" />
           <TerminalIcon size={13} className="text-violet-400 ml-2 shrink-0" />
           <span className="text-xs font-mono text-zinc-400 truncate">
-            ssh root@{ipAddress ?? hostname}
+            ssh root@{activeIp ?? hostname}
           </span>
         </div>
 
         <div className="flex items-center gap-2.5 shrink-0">
           <span
             className={`text-[10px] font-mono px-2.5 py-0.5 rounded-full border ${
-              mode === "wss"
+              mode === "wss" || mode === "ssh"
                 ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
                 : mode === "connecting"
                 ? "bg-amber-500/15 text-amber-400 border-amber-500/30"
-                : "bg-violet-500/15 text-violet-300 border-violet-500/30"
+                : "bg-rose-500/15 text-rose-300 border-rose-500/30"
             }`}
           >
             {mode === "wss"
-              ? "LIVE SSH"
+              ? "LIVE WSS"
+              : mode === "ssh"
+              ? "SSH CONNECTED"
               : mode === "connecting"
               ? "CONNECTING"
-              : "XTERM.JS"}
+              : "SSH WAITING"}
           </span>
           <button
             type="button"

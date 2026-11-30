@@ -397,3 +397,34 @@ export async function createProxmoxVncProxy(node: string, vmid: number) {
     { websocket: 1 }
   );
 }
+
+export async function getProxmoxVmIp(node: string, vmid: number): Promise<string | null> {
+  try {
+    const res = await proxmoxRequest<{
+      result?: Array<{
+        name?: string;
+        "ip-addresses"?: Array<{ "ip-address"?: string; "ip-address-type"?: string }>;
+      }>;
+    }>(
+      "GET",
+      `/nodes/${encodeURIComponent(node)}/qemu/${vmid}/agent/network-get-interfaces`
+    );
+
+    const ifaces = res?.result ?? [];
+    for (const iface of ifaces) {
+      if (iface.name === "lo") continue;
+      for (const addr of iface["ip-addresses"] ?? []) {
+        if (
+          addr["ip-address-type"] === "ipv4" &&
+          addr["ip-address"] &&
+          !addr["ip-address"].startsWith("127.")
+        ) {
+          return addr["ip-address"];
+        }
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}

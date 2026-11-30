@@ -2,7 +2,12 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@clerk/nextjs/server";
 import { createClient } from "@/lib/supabase/server";
-import { finalizeProxmoxVmIfReady, isProxmoxConfigured, parseProxmoxTarget } from "@/lib/proxmox";
+import {
+  finalizeProxmoxVmIfReady,
+  getProxmoxVmIp,
+  isProxmoxConfigured,
+  parseProxmoxTarget,
+} from "@/lib/proxmox";
 
 const PatchServerSchema = z.object({
   hostname: z
@@ -49,9 +54,14 @@ export async function GET(
           ramGb: data.ram_gb ?? 2,
         });
         if (check.ready) {
+          const realIp = await getProxmoxVmIp(target.node, target.vmid);
           const { data: updated } = await supabase
             .from("servers")
-            .update({ status: "running", updated_at: new Date().toISOString() })
+            .update({
+              status: "running",
+              ...(realIp ? { ip_address: realIp } : {}),
+              updated_at: new Date().toISOString(),
+            })
             .eq("id", data.id)
             .select("*")
             .single();
